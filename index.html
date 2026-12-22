@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WatchMon GBA 跨世代對打機</title>
+<style>
+  :root { --lcd-bg:#9bbc0f; --lcd-dark:#0f380f; --lcd-mid:#306230; --lcd-light:#8bac0f; --btn-bg:#2b332b; }
+  * { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; font-family:'Courier New',monospace,sans-serif; }
+  body { margin:0; padding:4px; background:#000; color:var(--lcd-dark); display:flex; flex-direction:column; height:100vh; width:100vw; overflow:hidden; }
+  .top-bar { display:flex; justify-content:space-between; align-items:center; background:#222; color:#fff; font-size:11px; padding:3px 6px; border-radius:6px; margin-bottom:4px; }
+  .sound-btn { background:none; border:none; color:#ffd166; font-size:13px; cursor:pointer; padding:0 4px; }
+  .lcd-screen { flex:1; background:var(--lcd-bg); border:3px solid #444; border-radius:10px; padding:6px; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow-y:auto; box-shadow:inset 0 0 8px rgba(15,56,15,0.4); }
+  .lcd-screen.shake { animation:shake 0.3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  .stat-header { display:flex; justify-content:space-between; font-size:11px; font-weight:bold; border-bottom:1px dashed var(--lcd-mid); padding-bottom:2px; }
+  .hp-bar-wrap { width:100%; height:6px; background:var(--lcd-light); border:1px solid var(--lcd-dark); border-radius:3px; margin-top:2px; }
+  .hp-bar { height:100%; background:var(--lcd-dark); width:100%; transition:width 0.3s; }
+  .stage { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; min-height:85px; }
+  .poke-sprite { width:80px; height:80px; image-rendering:pixelated; animation:bounce 1.2s infinite ease-in-out; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+  .msg-box { background:rgba(139,172,15,0.88); border:1.5px solid var(--lcd-dark); border-radius:4px; padding:3px 5px; font-size:11px; font-weight:bold; text-align:center; width:100%; min-height:28px; display:flex; align-items:center; justify-content:center; word-break:break-word; }
+  .controls { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:4px; height:42px; }
+  .btn { background:var(--btn-bg); color:#fff; border:1.5px solid #555; border-radius:8px; font-size:12px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; text-align:center; padding:2px; }
+  .btn:active { background:var(--lcd-mid); transform:scale(0.96); }
+  .btn-primary { background:#1d3557; border-color:#457b9d; }
+  .btn-danger { background:#9e2a2b; border-color:#e09f3e; }
+  .menu-list { display:flex; flex-direction:column; gap:4px; width:100%; }
+  .menu-item { background:var(--lcd-light); border:1.5px solid var(--lcd-dark); color:var(--lcd-dark); padding:6px; border-radius:6px; font-size:11px; font-weight:bold; text-align:left; cursor:pointer; }
+  .menu-item:active { background:var(--lcd-dark); color:var(--lcd-bg); }
+  .menu-secret { border-style:dashed; background:#a7c957; }
+  .numpad { display:grid; grid-template-columns:repeat(3,1fr); gap:3px; width:100%; }
+  .num-btn { background:var(--lcd-dark); color:var(--lcd-bg); border:none; padding:5px; font-size:13px; font-weight:bold; border-radius:4px; }
+  textarea.save-box { width:100%; height:44px; background:var(--lcd-light); border:1.5px solid var(--lcd-dark); color:var(--lcd-dark); font-size:10px; border-radius:4px; padding:3px; resize:none; }
+</style>
+</head>
+<body>
+  <div class="top-bar">
+    <span id="top-gym">關都 | 徽章:0</span>
+    <span id="top-energy">⚡100%</span>
+    <button class="sound-btn" id="sound-toggle" onclick="toggleSound()">🔊</button>
+  </div>
+  <div class="lcd-screen" id="screen"></div>
+  <div class="controls" id="controls">
+    <button class="btn btn-primary" onclick="actionCare()">🍖互動/補給</button>
+    <button class="btn btn-danger" onclick="actionAdventure()">⚔️推圖/道館</button>
+    <button class="btn" onclick="openMenu()">📱選單/對戰</button>
+  </div>
+<script>
+// 請將申請到的 Firebase Realtime Database 網址貼在下方引號內：
+const FIREBASE_DB_URL = "https://pokemon-go-go-1751a-default-rtdb.asia-southeast1.firebasedatabase.app/";
+
+const OFFLINE_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://w3.org" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="1" width="6" height="1" fill="#0f380f"/><rect x="3" y="2" width="2" height="1" fill="#0f380f"/><rect x="5" y="2" width="6" height="1" fill="#306230"/><rect x="11" y="2" width="2" height="1" fill="#0f380f"/><rect x="2" y="3" width="1" height="2" fill="#0f380f"/><rect x="3" y="3" width="10" height="4" fill="#306230"/><rect x="13" y="3" width="1" height="2" fill="#0f380f"/><rect x="1" y="5" width="1" height="6" fill="#0f380f"/><rect x="14" y="5" width="1" height="6" fill="#0f380f"/><rect x="2" y="7" width="12" height="2" fill="#0f380f"/><rect x="6" y="6" width="4" height="4" fill="#0f380f"/><rect x="7" y="7" width="2" height="2" fill="#9bbc0f"/><rect x="2" y="9" width="12" height="2" fill="#8bac0f"/><rect x="2" y="11" width="1" height="2" fill="#0f380f"/><rect x="3" y="11" width="10" height="2" fill="#8bac0f"/><rect x="13" y="11" width="1" height="2" fill="#0f380f"/><rect x="3" y="13" width="2" height="1" fill="#0f380f"/><rect x="5" y="13" width="6" height="1" fill="#8bac0f"/><rect x="11" y="13" width="2" height="1" fill="#0f380f"/><rect x="5" y="14" width="6" height="1" fill="#0f380f"/></svg>`);
+let soundOn = true;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type = 'square', duration = 0.1) {
+  if (!soundOn) return;
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('sound-toggle').innerText = soundOn ? '🔊' : '🔇';
+  if (soundOn) playTone(660, 'square', 0.08);
+}
+function triggerShake() {
+  const s = document.getElementById('screen');
+  s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake');
+  if (navigator.vibrate) navigator.vibrate(100);
+}
+
+const REGIONS = [
+  { id:"kanto", name:"關都", minId:1, maxId:151, starters:[{id:1,name:"妙蛙種子"},{id:4,name:"小火龍"},{id:7,name:"傑尼龜"}], secret:{id:25,name:"皮卡丘"}, gym1:{name:"華藍道館·小霞",bossId:121}, champ:{name:"關都冠軍·青綠",bossId:6}, legends:[{id:144,name:"急凍鳥"},{id:145,name:"閃電鳥"},{id:146,name:"火焰鳥"},{id:150,name:"超夢"},{id:151,name:"夢幻"}] },
+  { id:"johto", name:"城都", minId:152, maxId:251, starters:[{id:152,name:"菊草葉"},{id:155,name:"火球鼠"},{id:158,name:"小鋸鱷"}], secret:{id:175,name:"波克比"}, gym1:{name:"滿金道館·小茜",bossId:241}, champ:{name:"城都冠軍·渡",bossId:149}, legends:[{id:243,name:"雷公"},{id:244,name:"炎帝"},{id:245,name:"水君"},{id:249,name:"洛奇亞"},{id:250,name:"鳳王"}] },
+  { id:"hoenn", name:"豐緣", minId:252, maxId:386, starters:[{id:252,name:"木守宮"},{id:255,name:"火稚雞"},{id:258,name:"水躍魚"}], secret:{id:280,name:"拉魯拉絲"}, gym1:{name:"橙華道館·千里",bossId:289}, champ:{name:"豐緣冠軍·大吾",bossId:376}, legends:[{id:380,name:"拉帝亞斯"},{id:381,name:"拉帝歐斯"},{id:382,name:"蓋歐卡"},{id:383,name:"固拉多"},{id:384,name:"烈空坐"}] },
+  { id:"sinnoh", name:"神奧", minId:387, maxId:493, starters:[{id:387,name:"草苗龜"},{id:390,name:"小火焰猴"},{id:393,name:"波加曼"}], secret:{id:447,name:"利歐路"}, gym1:{name:"濱海道館·電次",bossId:466}, champ:{name:"神奧冠軍·竹蘭",bossId:445}, legends:[{id:483,name:"帝牙盧卡"},{id:484,name:"帕路奇亞"},{id:487,name:"騎拉帝納"},{id:491,name:"達克萊伊"},{id:493,name:"阿爾宙斯"}] },
+  { id:"unova", name:"合眾", minId:494, maxId:649, starters:[{id:495,name:"藤藤蛇"},{id:498,name:"暖暖豬"},{id:501,name:"水水獺"}], secret:{id:570,name:"索羅亞"}, gym1:{name:"雷文道館·小菊兒",bossId:587}, champ:{name:"合眾冠軍·艾莉絲",bossId:612}, legends:[{id:643,name:"萊希拉姆"},{id:644,name:"捷克羅姆"},{id:646,name:"酋雷姆"},{id:648,name:"美洛耶塔"}] },
+  { id:"kalos", name:"卡洛斯", minId:650, maxId:721, starters:[{id:650,name:"哈力栗"},{id:653,name:"火狐狸"},{id:656,name:"呱呱泡蛙"}], secret:{id:704,name:"黏黏寶"}, gym1:{name:"娑羅道館·可爾妮",bossId:448}, champ:{name:"卡洛斯冠軍·卡露乃",bossId:282}, legends:[{id:716,name:"哲爾尼亞斯"},{id:717,name:"伊裴爾塔爾"},{id:718,name:"基格爾德"}] },
+  { id:"alola", name:"阿羅拉", minId:722, maxId:809, starters:[{id:722,name:"木木梟"},{id:725,name:"火斑喵"},{id:728,name:"球球海獅"}], secret:{id:744,name:"岩狗狗"}, gym1:{name:"島嶼之王·默丹",bossId:53}, champ:{name:"阿羅拉博士·庫庫伊",bossId:745}, legends:[{id:785,name:"卡璞·鳴鳴"},{id:791,name:"索爾迦雷歐"},{id:792,name:"露奈雅拉"},{id:800,name:"奈克洛茲瑪"}] },
+  { id:"galar", name:"伽勒爾", minId:810, maxId:905, starters:[{id:810,name:"敲音猴"},{id:813,name:"炎兔兒"},{id:816,name:"淚眼蜥"}], secret:{id:848,name:"毒電嬰"}, gym1:{name:"拳關道館·奇巴納",bossId:884}, champ:{name:"伽勒爾冠軍·丹帝",bossId:6}, legends:[{id:888,name:"蒼響"},{id:889,name:"藏瑪然特"},{id:890,name:"無極汰那"},{id:898,name:"蕾冠王"}] },
+  { id:"paldea", name:"帕底亞", minId:906, maxId:1025, starters:[{id:906,name:"新葉喵"},{id:909,name:"呆火鱷"},{id:912,name:"潤水鴨"}], secret:{id:921,name:"布撥"}, gym1:{name:"釀光道館·奇樹",bossId:939}, champ:{name:"帕底亞首席冠軍·也慈",bossId:970}, legends:[{id:1007,name:"故勒頓"},{id:1008,name:"密勒頓"},{id:1017,name:"厄鬼椪"},{id:1024,name:"太樂巴戈斯"}] }
+];
+
+let state = JSON.parse(localStorage.getItem('watchmon_v2_save')) || {
+  initialized: false, currentRegionIdx: 0, regionProgress: {}, regionSteps: {},
+  partnerId: 25, partnerName: "皮卡丘", lv: 5, exp: 0, energy: 100,
+  todayStepsImported: 0, eggSteps: 0, caught: [], lastTick: Date.now()
+};
+
+function saveGame() {
+  state.lastTick = Date.now();
+  localStorage.setItem('watchmon_v2_save', JSON.stringify(state));
+  updateTopBar();
+}
+function getCurRegion() { return REGIONS[state.currentRegionIdx] || REGIONS[0]; }
+function getRegionCaughtCount(r) { return state.caught.filter(id => id >= r.minId && id <= r.maxId).length; }
+
+function updateTopBar() {
+  if (!state.initialized) {
+    document.getElementById('top-gym').innerText = "WatchMon 冒險啟程";
+    document.getElementById('top-energy').innerText = "NEW";
+    return;
+  }
+  const r = getCurRegion();
+  const stage = state.regionProgress[r.id] || 0;
+  const badgeIcon = stage >= 2 ? "👑" : (stage === 1 ? "🏅" : "🧭");
+  document.getElementById('top-gym').innerText = `${badgeIcon}${r.name} | 圖鑑:${getRegionCaughtCount(r)}`;
+  document.getElementById('top-energy').innerText = `⚡${Math.floor(state.energy)}%`;
+}
+
+function recoverOfflineEnergy() {
+  const mins = Math.floor((Date.now() - state.lastTick) / 60000);
+  if (mins > 0) { state.energy = Math.min(100, state.energy + Math.floor(mins / 3)); saveGame(); }
+}
+
+function renderIntroRegionSelect() {
+  let html = `<div class="stat-header"><span>🌍 選擇你的出發地區</span></div><div class="menu-list">`;
+  REGIONS.forEach((r, idx) => { html += `<button class="menu-item" onclick="renderIntroStarterSelect(${idx})">📍 ${r.name}地區 (#${r.minId}~${r.maxId})</button>`; });
+  html += `</div>`;
+  document.getElementById('screen').innerHTML = html;
+  document.getElementById('controls').innerHTML = `<div class="msg-box" style="grid-column:span 3;">轉動錶冠選擇出生地區！</div>`;
+}
+
+function renderIntroStarterSelect(regionIdx) {
+  playTone(523, 'square', 0.08);
+  const r = REGIONS[regionIdx];
+  let html = `<div class="stat-header"><span>🎒 ${r.name}·選擇初始夥伴</span></div><div class="menu-list">`;
+  r.starters.forEach(s => { html += `<button class="menu-item" onclick="confirmStart(${regionIdx},${s.id},'${s.name}',false)">🔴 #${s.id} ${s.name}</button>`; });
+  html += `<button class="menu-item menu-secret" onclick="triggerStarterSecret(${regionIdx})">❓ 猶豫一下（看看旁邊草叢...）</button></div>`;
+  document.getElementById('screen').innerHTML = html;
+  document.getElementById('controls').innerHTML = `<button class="btn" style="grid-column:span 3;" onclick="renderIntroRegionSelect()">🔙 重選地區</button>`;
+}
+
+function triggerStarterSecret(regionIdx) {
+  const r = REGIONS[regionIdx];
+  playTone(659, 'square', 0.08); setTimeout(() => playTone(880, 'square', 0.15), 90);
+  document.getElementById('screen').innerHTML = `<div class="stat-header"><span>✨ 發現隱藏特別夥伴！</span></div><div class="stage"><img class="poke-sprite" src="${getSpriteUrl(r.secret.id)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'"></div><div class="msg-box">博士：「這隻特別的【${r.secret.name}】很喜歡你，就交給你吧！」</div>`;
+  document.getElementById('controls').innerHTML = `<button class="btn btn-primary" style="grid-column:span 2;" onclick="confirmStart(${regionIdx},${r.secret.id},'${r.secret.name}',true)">🤝 決定就是你了！</button><button class="btn" onclick="renderIntroStarterSelect(${regionIdx})">🔙 返回</button>`;
+}
+
+function confirmStart(regionIdx, pokeId, pokeName, isSecret) {
+  const r = REGIONS[regionIdx];
+  state.initialized = true; state.currentRegionIdx = regionIdx;
+  state.regionProgress[r.id] = 0; state.regionSteps[r.id] = 0;
+  state.partnerId = pokeId; state.partnerName = pokeName; state.caught = [pokeId];
+  saveGame(); playTone(784, 'square', 0.2);
+  renderHome(isSecret ? `彩蛋夥伴【${pokeName}】加入！冒險開始！` : `與【${pokeName}】在${r.name}展開冒險！`);
+}
+function checkUrlParams() {
+  if (!state.initialized) return;
+  const params = new URLSearchParams(window.location.search);
+  const steps = parseInt(params.get('steps'));
+  if (!isNaN(steps) && steps > 0) {
+    const diff = steps > state.todayStepsImported ? (steps - state.todayStepsImported) : steps;
+    state.todayStepsImported = steps;
+    addProgressSteps(diff, `捷徑同步 +${diff} 步！`);
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+  const vs = params.get('vs');
+  if (vs) {
+    const [bId, bLv, bName] = vs.split('-');
+    window.history.replaceState({}, document.title, window.location.pathname);
+    setTimeout(() => startBattle(parseInt(bId) || 150, parseInt(bLv) || state.lv, decodeURIComponent(bName || "好友分身"), 'pvp', false), 300);
+  }
+}
+
+function addProgressSteps(steps, customMsg) {
+  const r = getCurRegion();
+  state.regionSteps[r.id] = (state.regionSteps[r.id] || 0) + steps;
+  state.energy = Math.min(100, state.energy + Math.floor(steps / 200));
+  gainExp(Math.floor(steps / 50));
+  if (state.eggSteps > 0) {
+    state.eggSteps = Math.max(0, state.eggSteps - steps);
+    if (state.eggSteps === 0) { hatchEgg(); return; }
+  }
+  saveGame();
+  renderHome(customMsg || `推進 +${steps} 步！經驗與體力提升！`);
+}
+
+function getSpriteUrl(id, back = false) {
+  return back 
+    ? `https://githubusercontent.com{id}.png`
+    : `https://githubusercontent.com{id}.png`;
+}
+
+function renderHome(msg = "準備好探索了嗎？") {
+  resetBottomControls();
+  const r = getCurRegion(), stage = state.regionProgress[r.id] || 0, curSteps = state.regionSteps[r.id] || 0;
+  let targetTitle = "已制霸本區", reqSteps = 5000;
+  if (stage === 0) { targetTitle = r.gym1.name.split('·')[1]; reqSteps = 2000; }
+  else if (stage === 1) { targetTitle = r.champ.name.split('·')[1]; reqSteps = 5000; }
+  const stepPct = stage >= 2 ? 100 : Math.min(100, Math.floor((curSteps / reqSteps) * 100));
+  const totalInRegion = r.maxId - r.minId + 1, caughtInRegion = getRegionCaughtCount(r);
+  const rightInfo = state.eggSteps > 0 ? `🥚剩${state.eggSteps}步` : `收集:${caughtInRegion}/${totalInRegion}`;
+
+  document.getElementById('screen').innerHTML = `
+    <div class="stat-header"><span>Lv.${state.lv} ${state.partnerName}</span><span>${rightInfo}</span></div>
+    <div style="font-size:10px;display:flex;justify-content:space-between;margin-top:2px;">
+      <span>${stage >= 2 ? '✅可切換新地圖' : '目標[' + targetTitle + ']'}</span>
+      <span>${stage >= 2 ? curSteps + '步' : curSteps + '/' + reqSteps + '步'}</span>
+    </div>
+    <div class="hp-bar-wrap"><div class="hp-bar" style="width:${stepPct}%"></div></div>
+    <div class="stage"><img class="poke-sprite" src="${getSpriteUrl(state.partnerId)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'"></div>
+    <div class="msg-box">${msg}</div>`;
+}
+
+function actionCare() {
+  playTone(523, 'square', 0.08); setTimeout(() => playTone(659, 'square', 0.1), 80);
+  const r = getCurRegion();
+  state.energy = Math.min(100, state.energy + 15);
+  state.regionSteps[r.id] = (state.regionSteps[r.id] || 0) + 300;
+  if (state.eggSteps > 0) {
+    state.eggSteps = Math.max(0, state.eggSteps - 300);
+    if (state.eggSteps === 0) { hatchEgg(); return; }
+  }
+  gainExp(15); saveGame();
+  renderHome(`餵食與撫摸！體力+15% 進度+300！`);
+}
+
+function actionAdventure() {
+  if (state.energy < 10) { playTone(200, 'sawtooth', 0.2); renderHome("體力不足10%！點左側[互動/補給]恢復！"); return; }
+  state.energy -= 10;
+  const r = getCurRegion(), stage = state.regionProgress[r.id] || 0, curSteps = state.regionSteps[r.id] || 0;
+  if (stage === 0 && curSteps >= 2000) { startBattle(r.gym1.bossId, state.lv + 1, r.gym1.name, 'gym1', false); return; }
+  if (stage === 1 && curSteps >= 5000) { startBattle(r.champ.bossId, state.lv + 3, r.champ.name, 'champ', false); return; }
+  if (state.eggSteps === 0 && Math.random() < 0.15) {
+    state.eggSteps = 1500; playTone(880, 'triangle', 0.2); saveGame();
+    renderHome(`在${r.name}草叢發現【神秘蛋】！需1500步孵化！`); return;
+  }
+  const wildId = Math.floor(Math.random() * (r.maxId - r.minId + 1)) + r.minId;
+  startBattle(wildId, Math.max(2, state.lv + Math.floor(Math.random() * 3) - 1), `${r.name}野生 #${wildId}`, 'wild', true);
+}
+
+let battleState = null;
+function startBattle(enemyId, enemyLv, enemyName, mode = 'wild', catchable = true) {
+  playTone(440, 'square', 0.08); setTimeout(() => playTone(587, 'square', 0.15), 90);
+  battleState = { enemyId, enemyLv, enemyName, mode, catchable, myHp: 100, enemyHp: 100, teraUsed: false };
+  renderBattle("遭遇 " + enemyName + "！");
+}
+
+function renderBattle(log) {
+  const b = battleState, canThrowBall = b.catchable && b.mode !== 'pvp';
+  document.getElementById('screen').innerHTML = `
+    <div class="stat-header"><span>${b.enemyName} Lv.${b.enemyLv}</span><span>HP:${b.enemyHp}%</span></div>
+    <div class="hp-bar-wrap"><div class="hp-bar" style="width:${b.enemyHp}%"></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex:1;padding:0 4px;">
+      <img src="${getSpriteUrl(state.partnerId, true)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'" style="width:66px;height:66px;image-rendering:pixelated;">
+      <img src="${getSpriteUrl(b.enemyId, false)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'" style="width:66px;height:66px;image-rendering:pixelated;">
+    </div>
+    <div class="stat-header" style="border:none;"><span>${state.partnerName} Lv.${state.lv}</span><span>HP:${b.myHp}%</span></div>
+    <div class="msg-box">${log}</div>`;
+  document.getElementById('controls').innerHTML = `
+    <button class="btn btn-danger" onclick="battleAttack(false)">💥一般攻擊</button>
+    <button class="btn btn-primary" onclick="battleAttack(true)">💎太晶爆發</button>
+    <button class="btn" onclick="battleCatchOrRun()">${canThrowBall ? '🔴丟精靈球' : '🏃撤退'}</button>`;
+}
+
+function battleAttack(isTera) {
+  const b = battleState;
+  let dmg = Math.floor(Math.random() * 20) + 22, prefix = "使出衝撞！";
+  if (isTera && !b.teraUsed) { b.teraUsed = true; dmg = Math.floor(dmg * 1.7); prefix = "✨太晶化！威力大增！"; playTone(987, 'square', 0.15); }
+  else { playTone(300, 'sawtooth', 0.1); }
+  b.enemyHp = Math.max(0, b.enemyHp - dmg); triggerShake();
+  if (b.enemyHp === 0) { winBattle(); return; }
+  const eDmg = Math.floor(Math.random() * 18) + 12;
+  b.myHp = Math.max(0, b.myHp - eDmg);
+  if (b.myHp === 0) { playTone(150, 'sawtooth', 0.3); saveGame(); renderHome("體力耗盡落敗了...點左側補給恢復！"); return; }
+  renderBattle(`${prefix}造成${dmg}%傷害！敵反擊-${eDmg}%`);
+}
+
+function battleCatchOrRun() {
+  const b = battleState;
+  if (!b.catchable || b.mode === 'pvp') { renderHome("安全撤退回營地！"); return; }
+  const catchRate = (100 - b.enemyHp) / 100 + 0.35;
+  playTone(700, 'triangle', 0.15);
+  if (Math.random() < catchRate) {
+    if (!state.caught.includes(b.enemyId)) state.caught.push(b.enemyId);
+    gainExp(40); saveGame(); renderHome(`🎉太棒了！成功收服 ${b.enemyName}！`);
+  } else {
+    b.myHp = Math.max(1, b.myHp - 15); renderBattle("可惜沒抓到！寶可夢掙脫並反擊了！");
+  }
+}
+
+function winBattle() {
+  const b = battleState, r = getCurRegion();
+  playTone(523, 'square', 0.1); setTimeout(() => playTone(659, 'square', 0.1), 100); setTimeout(() => playTone(784, 'square', 0.2), 200);
+  gainExp(b.mode === 'champ' ? 120 : (b.mode === 'gym1' ? 80 : 40));
+  state.regionSteps[r.id] = (state.regionSteps[r.id] || 0) + 500;
+  let winMsg = `勝利！經驗提升，${r.name}進度+500！`;
+  if (b.mode === 'gym1') { state.regionProgress[r.id] = 1; winMsg = `🏅擊敗道館！朝${r.name}冠軍邁進(需5000步)！`; }
+  else if (b.mode === 'champ') { state.regionProgress[r.id] = 2; winMsg = `👑稱霸${r.name}聯盟！已解鎖選單【切換新地區】船票！`; }
+  saveGame(); renderHome(winMsg);
+}
+
+function gainExp(amt) {
+  state.exp += amt;
+  while (state.exp >= state.lv * 25) {
+    state.exp -= state.lv * 25; state.lv++;
+    if ((state.lv === 16 || state.lv === 36) && state.partnerId < 1025) {
+      state.partnerId++; state.partnerName = `進化型 #${state.partnerId}`;
+      if (!state.caught.includes(state.partnerId)) state.caught.push(state.partnerId);
+    }
+  }
+}
+
+function hatchEgg() {
+  const r = getCurRegion();
+  const rarePool = [151, 175, 251, 280, 385, 447, 704, 802, 921, r.secret.id];
+  const hatchedId = rarePool[Math.floor(Math.random() * rarePool.length)];
+  if (!state.caught.includes(hatchedId)) state.caught.push(hatchedId);
+  playTone(587, 'square', 0.1); setTimeout(() => playTone(880, 'square', 0.25), 120);
+  saveGame(); renderHome(`🐣蛋孵化了！誕生了稀有寶可夢 #${hatchedId}！`);
+}
+function openMenu() {
+  const r = getCurRegion(), stage = state.regionProgress[r.id] || 0;
+  const reqCaught = Math.max(5, Math.floor((r.maxId - r.minId + 1) * 0.15)), curCaught = getRegionCaughtCount(r);
+  document.getElementById('screen').innerHTML = `
+    <div class="stat-header"><span>選單 (轉錶冠捲動)</span></div>
+    <div class="menu-list">
+      <button class="menu-item" onclick="openMapSwitchMenu()">🚢 切換地區地圖 (${stage >= 2 ? '✅已解鎖' : '🔒需擊敗冠軍'})</button>
+      <button class="menu-item" onclick="summonRegionLegendary(${reqCaught})">⚡ ${r.name}神獸裂縫 (圖鑑 ${curCaught}/${reqCaught})</button>
+      <button class="menu-item" onclick="openPvpMenu()">⚔️ 雙人手錶對戰 (PVP)</button>
+      <button class="menu-item" onclick="startTreadmill(15)">🏃 滑步機特訓 (15分倒數)</button>
+      <button class="menu-item" onclick="addProgressSteps(2000,'手動兌換 +2000 步！')">👟 兌換 +2000 步數</button>
+      <button class="menu-item" onclick="openStarterSelect()">🔄 更換出戰夥伴 (總圖鑑:${state.caught.length})</button>
+      <button class="menu-item" onclick="openSaveBackupMenu()">💾 存檔碼匯出 / 匯入</button>
+    </div>`;
+  document.getElementById('controls').innerHTML = `<button class="btn" style="grid-column:span 3;" onclick="renderHome()">🔙 返回主畫面</button>`;
+}
+
+function openMapSwitchMenu() {
+  if (!Object.values(state.regionProgress).some(v => v >= 2)) {
+    playTone(200, 'sawtooth', 0.2); renderHome(`需先擊敗目前【${getCurRegion().name}冠軍】才能取得跨區船票！`); return;
+  }
+  let html = `<div class="stat-header"><span>🚢 選擇前往地區</span></div><div class="menu-list">`;
+  REGIONS.forEach((reg, idx) => {
+    const cnt = getRegionCaughtCount(reg), tot = reg.maxId - reg.minId + 1;
+    html += `<button class="menu-item" onclick="switchRegion(${idx})">${reg.name}地區 [${cnt}/${tot}] ${idx === state.currentRegionIdx ? '📍(目前)' : ''}</button>`;
+  });
+  document.getElementById('screen').innerHTML = html + `</div>`;
+}
+
+function switchRegion(idx) {
+  state.currentRegionIdx = idx; saveGame(); playTone(659, 'square', 0.15);
+  renderHome(`🚢 抵達【${REGIONS[idx].name}地區】！草叢已切換為當地生態！`);
+}
+
+function summonRegionLegendary(reqCaught) {
+  const r = getCurRegion(), curCaught = getRegionCaughtCount(r);
+  if (curCaught < reqCaught) { playTone(200, 'sawtooth', 0.2); renderHome(`${r.name}圖鑑需收集滿 ${reqCaught} 隻才能感應神獸！(目前:${curCaught})`); return; }
+  if (state.energy < 20) { renderHome("體力需滿 20% 才能挑戰傳說神獸！"); return; }
+  state.energy -= 20;
+  const leg = r.legends[Math.floor(Math.random() * r.legends.length)];
+  saveGame(); startBattle(leg.id, state.lv + 3, `⚡傳說·${leg.name}`, 'legend', true);
+}
+
+function openSaveBackupMenu() {
+  const saveCode = btoa(encodeURIComponent(JSON.stringify(state)));
+  document.getElementById('screen').innerHTML = `
+    <div class="stat-header"><span>💾 存檔備份碼</span></div>
+    <div style="font-size:10px;">1. 複製下方代碼保存至手機備忘錄：</div>
+    <textarea class="save-box" id="export-code" readonly onclick="this.select()">${saveCode}</textarea>
+    <div style="font-size:10px;margin-top:2px;">2. 或貼上代碼還原進度：</div>
+    <textarea class="save-box" id="import-code" placeholder="在此貼上存檔碼..."></textarea>`;
+  document.getElementById('controls').innerHTML = `
+    <button class="btn btn-primary" onclick="copyBackupCode()">📋 複製代碼</button>
+    <button class="btn btn-danger" onclick="importBackupCode()">📥 匯入還原</button>
+    <button class="btn" onclick="openMenu()">🔙 返回</button>`;
+}
+
+function copyBackupCode() {
+  const box = document.getElementById('export-code'); box.select();
+  if (navigator.clipboard) navigator.clipboard.writeText(box.value);
+  playTone(700, 'square', 0.1); alert("存檔碼已複製！可貼到訊息或手機備忘錄保存。");
+}
+
+function importBackupCode() {
+  try {
+    const raw = document.getElementById('import-code').value.trim();
+    if (!raw) return;
+    const parsed = JSON.parse(decodeURIComponent(atob(raw)));
+    if (parsed && parsed.partnerId) { state = parsed; saveGame(); playTone(880, 'square', 0.2); renderHome("🎉 存檔進度已成功還原！"); }
+  } catch (e) { alert("存檔碼格式不正確，請確認有完整複製！"); }
+}
+
+let trainTimer = null;
+function startTreadmill(mins) {
+  let secs = mins * 60;
+  if (trainTimer) clearInterval(trainTimer);
+  function updateTimerUI() {
+    const m = String(Math.floor(secs / 60)).padStart(2, '0'), s = String(secs % 60).padStart(2, '0');
+    document.getElementById('screen').innerHTML = `
+      <div class="stat-header"><span>🔥 健身房特訓模式</span></div>
+      <div class="stage"><img class="poke-sprite" src="${getSpriteUrl(state.partnerId)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'"><div style="font-size:20px;font-weight:bold;margin-top:4px;">${m}:${s}</div></div>
+      <div class="msg-box">特訓中！完成獲 +3000 步與雙倍經驗！</div>`;
+  }
+  updateTimerUI();
+  document.getElementById('controls').innerHTML = `<button class="btn btn-primary" onclick="finishTreadmill()">✅ 提前結算</button><button class="btn btn-danger" style="grid-column:span 2;" onclick="clearInterval(trainTimer);renderHome('取消特訓');">❌ 放棄特訓</button>`;
+  trainTimer = setInterval(() => { secs--; if (secs <= 0) finishTreadmill(); else updateTimerUI(); }, 1000);
+}
+
+function finishTreadmill() {
+  if (trainTimer) clearInterval(trainTimer);
+  gainExp(80); addProgressSteps(3000, "🎉特訓完成！獲得大量經驗與3000步！");
+}
+
+function openStarterSelect() {
+  let html = `<div class="stat-header"><span>切換夥伴 (已收服:${state.caught.length})</span></div><div class="menu-list">`;
+  state.caught.slice().reverse().forEach(id => {
+    let foundName = `寶可夢 #${id}`;
+    REGIONS.forEach(r => {
+      const sMatch = r.starters.find(x => x.id === id); if (sMatch) foundName = sMatch.name;
+      if (r.secret.id === id) foundName = r.secret.name;
+      const lMatch = r.legends.find(x => x.id === id); if (lMatch) foundName = `⚡傳說·${lMatch.name}`;
+    });
+    html += `<button class="menu-item" onclick="selectPartner(${id},'${foundName}')">${foundName}</button>`;
+  });
+  document.getElementById('screen').innerHTML = html + `</div>`;
+}
+
+function selectPartner(id, name) { state.partnerId = id; state.partnerName = name; saveGame(); renderHome(`切換夥伴為 ${name}！`); }
+
+function openPvpMenu() {
+  const shareUrl = `${window.location.origin}${window.location.pathname}?vs=${state.partnerId}-${state.lv}-${encodeURIComponent(state.partnerName)}`;
+  document.getElementById('screen').innerHTML = `
+    <div class="stat-header"><span>⚔️ 雙手錶對戰中心</span></div>
+    <div class="menu-list">
+      <button class="menu-item" onclick="copyShareChallenge('${shareUrl}')">📤 產生分身挑戰連結 (免同時在線)</button>
+      <button class="menu-item" onclick="createFirebaseRoom()">📡 建立即時對戰室 (產生4碼房號)</button>
+      <button class="menu-item" onclick="openRoomNumpad()">🔢 輸入4碼房號加入對戰</button>
+    </div>`;
+}
+
+function copyShareChallenge(url) {
+  if (navigator.clipboard) navigator.clipboard.writeText(url);
+  document.getElementById('screen').innerHTML = `<div class="stat-header"><span>📤 分身挑戰碼已複製！</span></div><div class="msg-box" style="height:auto;font-size:10px;word-break:break-all;">傳送此網址給朋友，朋友手錶點開即可挑戰你的 Lv.${state.lv} ${state.partnerName}！<br><br>${url}</div>`;
+}
+
+let roomCodeInput = "";
+function createFirebaseRoom() {
+  if (!FIREBASE_DB_URL) { renderHome("請先在程式碼填入 Firebase 網址，或使用[分身挑戰連結]！"); return; }
+  const cleanUrl = FIREBASE_DB_URL.replace(/\/$/, ""), code = String(Math.floor(1000 + Math.random() * 9000));
+  fetch(`${cleanUrl}/rooms/${code}.json`, {
+    method: 'PUT', body: JSON.stringify({ p1: { id: state.partnerId, lv: state.lv, name: state.partnerName }, status: 'waiting' })
+  }).then(() => {
+    document.getElementById('screen').innerHTML = `<div class="stat-header"><span>📡 等待朋友連線...</span></div><div class="stage"><div style="font-size:28px;font-weight:bold;">房號: ${code}</div></div><div class="msg-box">請朋友在手錶輸入此 4 位數房號！</div>`;
+    const poll = setInterval(() => {
+      fetch(`${cleanUrl}/rooms/${code}/p2.json`).then(r => r.json()).then(p2 => {
+        if (p2) { clearInterval(poll); startBattle(p2.id, p2.lv, p2.name, 'pvp', false); }
+      });
+    }, 2000);
+  });
+}
+
+function openRoomNumpad() {
+  if (!FIREBASE_DB_URL) { renderHome("請先在程式碼填入 Firebase 網址，或使用[分身挑戰連結]！"); return; }
+  roomCodeInput = ""; renderNumpad();
+}
+
+function renderNumpad() {
+  let btns = '';
+  [1,2,3,4,5,6,7,8,9,'清除',0,'確認'].forEach(k => { btns += `<button class="num-btn" onclick="pressNum('${k}')">${k}</button>`; });
+  document.getElementById('screen').innerHTML = `<div class="stat-header"><span>輸入房號: ${roomCodeInput.padEnd(4, '_')}</span></div><div class="numpad">${btns}</div>`;
+}
+
+function pressNum(k) {
+  playTone(600, 'square', 0.05);
+  if (k === '清除') { roomCodeInput = ""; renderNumpad(); return; }
+  if (k === '確認') { if (roomCodeInput.length === 4) joinFirebaseRoom(roomCodeInput); return; }
+  if (roomCodeInput.length < 4) { roomCodeInput += k; renderNumpad(); }
+}
+
+function joinFirebaseRoom(code) {
+  const cleanUrl = FIREBASE_DB_URL.replace(/\/$/, "");
+  fetch(`${cleanUrl}/rooms/${code}.json`).then(r => r.json()).then(room => {
+    if (!room || !room.p1) { renderHome("找不到該對戰房號！"); return; }
+    fetch(`${cleanUrl}/rooms/${code}/p2.json`, {
+      method: 'PUT', body: JSON.stringify({ id: state.partnerId, lv: state.lv, name: state.partnerName })
+    }).then(() => { startBattle(room.p1.id, room.p1.lv, room.p1.name, 'pvp', false); });
+  });
+}
+
+function resetBottomControls() {
+  document.getElementById('controls').innerHTML = `
+    <button class="btn btn-primary" onclick="actionCare()">🍖互動/補給</button>
+    <button class="btn btn-danger" onclick="actionAdventure()">⚔️推圖/道館</button>
+    <button class="btn" onclick="openMenu()">📱選單/對戰</button>`;
+}
+
+updateTopBar();
+if (!state.initialized) { renderIntroRegionSelect(); }
+else { recoverOfflineEnergy(); renderHome(); checkUrlParams(); }
+</script>
+</body>
+</html>
+
