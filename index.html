@@ -185,9 +185,8 @@ function addProgressSteps(steps, customMsg) {
 }
 
 function getSpriteUrl(id, back = false) {
-  const host = "https://githubusercontent.com";
-  const path = "/PokeAPI/sprites/master/sprites/pokemon/";
-  return back ? (host + path + "back/" + id + ".png") : (host + path + id + ".png");
+  const url = "https://" + "raw." + "githubusercontent.com" + "/PokeAPI/sprites/master/sprites/pokemon/";
+  return back ? (url + "back/" + id + ".png") : (url + id + ".png");
 }
 
 function renderHome(msg = "準備好探索了嗎？") {
@@ -332,7 +331,8 @@ function openMenu() {
       <button class="menu-item" onclick="openStarterSelect()">🔄 更換出戰夥伴 (總圖鑑:${state.caught.length})</button>
       <button class="menu-item" onclick="openSaveBackupMenu()">💾 存檔碼匯出 / 匯入</button>
     </div>`;
-  document.getElementById('controls').innerHTML = `<button class="btn" style="grid-column:span 3;" onclick="renderHome()">🔙 返回主畫面</button>`;
+  document.getElementById('controls').innerHTML = `<button class="btn" style="grid-column:span 3;" onclick="renderHome()">🔙 返回主畫面</button>`;<button class="menu-item" style="background:#e63946;color:#fff;" onclick="resetAllData()">🗑️ 洗掉存檔（重選地區）</button>
+
 }
 
 function openMapSwitchMenu() {
@@ -492,6 +492,12 @@ function resetBottomControls() {
     <button class="btn btn-primary" onclick="actionCare()">🍖互動/補給</button>
     <button class="btn btn-danger" onclick="actionAdventure()">⚔️推圖/道館</button>
     <button class="btn" onclick="openMenu()">📱選單/對戰</button>`;
+}
+function resetAllData() {
+  if (confirm("確定要洗掉所有進度，重新選擇出生地區與御三家嗎？")) {
+    localStorage.removeItem('watchmon_v2_save');
+    location.reload();
+  }
 }
 
 updateTopBar();
