@@ -36,7 +36,7 @@
 </head>
 <body>
   <div class="top-bar">
-    <span id="top-gym">關都 | 徽章:0</span>
+    <span id="top-gym">WatchMon 載入中</span>
     <span id="top-energy">⚡100%</span>
     <button class="sound-btn" id="sound-toggle" onclick="toggleSound()">🔊</button>
   </div>
@@ -48,7 +48,7 @@
   </div>
 <script>
 // 請將申請到的 Firebase Realtime Database 網址貼在下方引號內：
-const FIREBASE_DB_URL = "https://pokemon-go-go-1751a-default-rtdb.asia-southeast1.firebasedatabase.app/";
+const FIREBASE_DB_URL = "";
 
 const OFFLINE_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://w3.org" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="1" width="6" height="1" fill="#0f380f"/><rect x="3" y="2" width="2" height="1" fill="#0f380f"/><rect x="5" y="2" width="6" height="1" fill="#306230"/><rect x="11" y="2" width="2" height="1" fill="#0f380f"/><rect x="2" y="3" width="1" height="2" fill="#0f380f"/><rect x="3" y="3" width="10" height="4" fill="#306230"/><rect x="13" y="3" width="1" height="2" fill="#0f380f"/><rect x="1" y="5" width="1" height="6" fill="#0f380f"/><rect x="14" y="5" width="1" height="6" fill="#0f380f"/><rect x="2" y="7" width="12" height="2" fill="#0f380f"/><rect x="6" y="6" width="4" height="4" fill="#0f380f"/><rect x="7" y="7" width="2" height="2" fill="#9bbc0f"/><rect x="2" y="9" width="12" height="2" fill="#8bac0f"/><rect x="2" y="11" width="1" height="2" fill="#0f380f"/><rect x="3" y="11" width="10" height="2" fill="#8bac0f"/><rect x="13" y="11" width="1" height="2" fill="#0f380f"/><rect x="3" y="13" width="2" height="1" fill="#0f380f"/><rect x="5" y="13" width="6" height="1" fill="#8bac0f"/><rect x="11" y="13" width="2" height="1" fill="#0f380f"/><rect x="5" y="14" width="6" height="1" fill="#0f380f"/></svg>`);
 let soundOn = true;
@@ -88,15 +88,23 @@ const REGIONS = [
   { id:"paldea", name:"帕底亞", minId:906, maxId:1025, starters:[{id:906,name:"新葉喵"},{id:909,name:"呆火鱷"},{id:912,name:"潤水鴨"}], secret:{id:921,name:"布撥"}, gym1:{name:"釀光道館·奇樹",bossId:939}, champ:{name:"帕底亞首席冠軍·也慈",bossId:970}, legends:[{id:1007,name:"故勒頓"},{id:1008,name:"密勒頓"},{id:1017,name:"厄鬼椪"},{id:1024,name:"太樂巴戈斯"}] }
 ];
 
-let state = JSON.parse(localStorage.getItem('watchmon_v2_save')) || {
-  initialized: false, currentRegionIdx: 0, regionProgress: {}, regionSteps: {},
-  partnerId: 25, partnerName: "皮卡丘", lv: 5, exp: 0, energy: 100,
-  todayStepsImported: 0, eggSteps: 0, caught: [], lastTick: Date.now()
-};
+function loadCleanState() {
+  const def = {
+    initialized: false, currentRegionIdx: 0, regionProgress: {}, regionSteps: {},
+    partnerId: 25, partnerName: "皮卡丘", lv: 5, exp: 0, energy: 100,
+    todayStepsImported: 0, eggSteps: 0, caught: [], lastTick: Date.now()
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem('watchmon_v3_save'));
+    if (saved && Array.isArray(saved.caught)) return Object.assign(def, saved);
+  } catch (e) {}
+  return def;
+}
+let state = loadCleanState();
 
 function saveGame() {
   state.lastTick = Date.now();
-  localStorage.setItem('watchmon_v2_save', JSON.stringify(state));
+  localStorage.setItem('watchmon_v3_save', JSON.stringify(state));
   updateTopBar();
 }
 function getCurRegion() { return REGIONS[state.currentRegionIdx] || REGIONS[0]; }
@@ -185,8 +193,9 @@ function addProgressSteps(steps, customMsg) {
 }
 
 function getSpriteUrl(id, back = false) {
-  const url = "https://" + "raw." + "githubusercontent.com" + "/PokeAPI/sprites/master/sprites/pokemon/";
-  return back ? (url + "back/" + id + ".png") : (url + id + ".png");
+  const host = "https://" + "raw." + "githubusercontent.com";
+  const path = "/PokeAPI/sprites/master/sprites/pokemon/";
+  return back ? (host + path + "back/" + id + ".png") : (host + path + id + ".png");
 }
 
 function renderHome(msg = "準備好探索了嗎？") {
@@ -330,9 +339,16 @@ function openMenu() {
       <button class="menu-item" onclick="addProgressSteps(2000,'手動兌換 +2000 步！')">👟 兌換 +2000 步數</button>
       <button class="menu-item" onclick="openStarterSelect()">🔄 更換出戰夥伴 (總圖鑑:${state.caught.length})</button>
       <button class="menu-item" onclick="openSaveBackupMenu()">💾 存檔碼匯出 / 匯入</button>
+      <button class="menu-item" style="background:#e63946;color:#fff;" onclick="resetAllData()">🗑️ 洗掉存檔（重選地區）</button>
     </div>`;
-  document.getElementById('controls').innerHTML = `<button class="btn" style="grid-column:span 3;" onclick="renderHome()">🔙 返回主畫面</button>`;<button class="menu-item" style="background:#e63946;color:#fff;" onclick="resetAllData()">🗑️ 洗掉存檔（重選地區）</button>
+  document.getElementById('controls').innerHTML = `<button class="btn" style="grid-column:span 3;" onclick="renderHome()">🔙 返回主畫面</button>`;
+}
 
+function resetAllData() {
+  if (confirm("確定要洗掉所有進度，重新選擇出生地區與御三家嗎？")) {
+    localStorage.removeItem('watchmon_v3_save');
+    location.reload();
+  }
 }
 
 function openMapSwitchMenu() {
@@ -493,12 +509,6 @@ function resetBottomControls() {
     <button class="btn btn-danger" onclick="actionAdventure()">⚔️推圖/道館</button>
     <button class="btn" onclick="openMenu()">📱選單/對戰</button>`;
 }
-function resetAllData() {
-  if (confirm("確定要洗掉所有進度，重新選擇出生地區與御三家嗎？")) {
-    localStorage.removeItem('watchmon_v2_save');
-    location.reload();
-  }
-}
 
 updateTopBar();
 if (!state.initialized) { renderIntroRegionSelect(); }
@@ -506,4 +516,3 @@ else { recoverOfflineEnergy(); renderHome(); checkUrlParams(); }
 </script>
 </body>
 </html>
-
