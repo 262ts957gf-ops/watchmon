@@ -185,8 +185,9 @@ function addProgressSteps(steps, customMsg) {
 }
 
 function getSpriteUrl(id, back = false) {
-  const base = "https://githubusercontent.com";
-  return back ? (base + "back/" + id + ".png") : (base + id + ".png");
+  const host = "https://githubusercontent.com";
+  const path = "/PokeAPI/sprites/master/sprites/pokemon/";
+  return back ? (host + path + "back/" + id + ".png") : (host + path + id + ".png");
 }
 
 function renderHome(msg = "準備好探索了嗎？") {
