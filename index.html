@@ -185,9 +185,8 @@ function addProgressSteps(steps, customMsg) {
 }
 
 function getSpriteUrl(id, back = false) {
-  return back 
-    ? `https://githubusercontent.com{id}.png`
-    : `https://githubusercontent.com{id}.png`;
+  const base = "https://githubusercontent.com";
+  return back ? (base + "back/" + id + ".png") : (base + id + ".png");
 }
 
 function renderHome(msg = "準備好探索了嗎？") {
