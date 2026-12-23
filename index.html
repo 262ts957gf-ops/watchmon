@@ -3,35 +3,50 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>WatchMon GBA 跨世代對打機</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>WatchMon GBA 終極版</title>
 <style>
   :root { --lcd-bg:#9bbc0f; --lcd-dark:#0f380f; --lcd-mid:#306230; --lcd-light:#8bac0f; --btn-bg:#2b332b; }
   * { box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; font-family:'Courier New',monospace,sans-serif; }
-  body { margin:0; padding:4px; background:#000; color:var(--lcd-dark); display:flex; flex-direction:column; height:100vh; width:100vw; overflow:hidden; }
-  .top-bar { display:flex; justify-content:space-between; align-items:center; background:#222; color:#fff; font-size:11px; padding:3px 6px; border-radius:6px; margin-bottom:4px; }
+  html, body { margin:0; padding:0; background:#000; color:var(--lcd-dark); width:100%; height:100dvh; overflow:hidden; }
+  body { padding:4px; display:flex; flex-direction:column; }
+  .top-bar { display:flex; justify-content:space-between; align-items:center; background:#222; color:#fff; font-size:10px; padding:3px 6px; border-radius:6px; margin-bottom:4px; flex-shrink:0; }
   .sound-btn { background:none; border:none; color:#ffd166; font-size:13px; cursor:pointer; padding:0 4px; }
-  .lcd-screen { flex:1; background:var(--lcd-bg); border:3px solid #444; border-radius:10px; padding:6px; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow-y:auto; box-shadow:inset 0 0 8px rgba(15,56,15,0.4); }
+  .lcd-screen { flex:1; background:var(--lcd-bg); border:3px solid #444; border-radius:10px; padding:6px; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow-y:auto; -webkit-overflow-scrolling:touch; box-shadow:inset 0 0 8px rgba(15,56,15,0.4); transition:border-color 0.2s, box-shadow 0.2s; }
+  .theme-wild { border-color:#2d6a4f; }
+  .theme-trainer { border-color:#f77f00; box-shadow:inset 0 0 10px rgba(247,127,0,0.5); }
+  .theme-gym { border-color:#d62828; box-shadow:inset 0 0 12px rgba(214,40,40,0.6); }
+  .theme-legend { border-color:#9d4edd; box-shadow:inset 0 0 14px rgba(157,78,221,0.75); }
   .lcd-screen.shake { animation:shake 0.3s; }
+  .lcd-screen.flash-fx { animation:flashFx 0.35s; }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  @keyframes flashFx { 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.8) contrast(1.4)} }
   .stat-header { display:flex; justify-content:space-between; font-size:11px; font-weight:bold; border-bottom:1px dashed var(--lcd-mid); padding-bottom:2px; }
   .hp-bar-wrap { width:100%; height:6px; background:var(--lcd-light); border:1px solid var(--lcd-dark); border-radius:3px; margin-top:2px; }
   .hp-bar { height:100%; background:var(--lcd-dark); width:100%; transition:width 0.3s; }
-  .stage { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; min-height:85px; }
-  .poke-sprite { width:80px; height:80px; image-rendering:pixelated; animation:bounce 1.2s infinite ease-in-out; }
+  .stage { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; min-height:80px; }
+  .poke-sprite { width:76px; height:76px; image-rendering:pixelated; animation:bounce 1.2s infinite ease-in-out; }
+  .lunge-my { animation:lungeMy 0.3s ease-out !important; }
   @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
-  .msg-box { background:rgba(139,172,15,0.88); border:1.5px solid var(--lcd-dark); border-radius:4px; padding:3px 5px; font-size:11px; font-weight:bold; text-align:center; width:100%; min-height:28px; display:flex; align-items:center; justify-content:center; word-break:break-word; }
-  .controls { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:4px; height:42px; }
-  .btn { background:var(--btn-bg); color:#fff; border:1.5px solid #555; border-radius:8px; font-size:12px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; text-align:center; padding:2px; }
+  @keyframes lungeMy { 0%{transform:translate(0,0)} 50%{transform:translate(18px,-10px)} 100%{transform:translate(0,0)} }
+  .msg-box { background:rgba(139,172,15,0.9); border:1.5px solid var(--lcd-dark); border-radius:4px; padding:3px 5px; font-size:10.5px; font-weight:bold; text-align:center; width:100%; min-height:26px; display:flex; align-items:center; justify-content:center; word-break:break-word; }
+  .controls { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:4px; height:40px; flex-shrink:0; }
+  .btn { background:var(--btn-bg); color:#fff; border:1.5px solid #555; border-radius:8px; font-size:11px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; text-align:center; padding:2px; }
   .btn:active { background:var(--lcd-mid); transform:scale(0.96); }
+  .btn:disabled { opacity:0.45; pointer-events:none; }
   .btn-primary { background:#1d3557; border-color:#457b9d; }
   .btn-danger { background:#9e2a2b; border-color:#e09f3e; }
   .menu-list { display:flex; flex-direction:column; gap:4px; width:100%; }
   .menu-item { background:var(--lcd-light); border:1.5px solid var(--lcd-dark); color:var(--lcd-dark); padding:6px; border-radius:6px; font-size:11px; font-weight:bold; text-align:left; cursor:pointer; }
   .menu-item:active { background:var(--lcd-dark); color:var(--lcd-bg); }
   .menu-secret { border-style:dashed; background:#a7c957; }
+  .dex-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:3px; width:100%; }
+  .dex-cell { background:var(--lcd-light); border:1px solid var(--lcd-dark); border-radius:4px; padding:2px; text-align:center; font-size:9px; font-weight:bold; cursor:pointer; }
+  .dex-unknown { opacity:0.5; background:#7a990c; }
   .numpad { display:grid; grid-template-columns:repeat(3,1fr); gap:3px; width:100%; }
   .num-btn { background:var(--lcd-dark); color:var(--lcd-bg); border:none; padding:5px; font-size:13px; font-weight:bold; border-radius:4px; }
-  textarea.save-box { width:100%; height:44px; background:var(--lcd-light); border:1.5px solid var(--lcd-dark); color:var(--lcd-dark); font-size:10px; border-radius:4px; padding:3px; resize:none; }
+  textarea.save-box { width:100%; height:42px; background:var(--lcd-light); border:1.5px solid var(--lcd-dark); color:var(--lcd-dark); font-size:10px; border-radius:4px; padding:3px; resize:none; }
 </style>
 </head>
 <body>
@@ -40,17 +55,18 @@
     <span id="top-energy">⚡100%</span>
     <button class="sound-btn" id="sound-toggle" onclick="toggleSound()">🔊</button>
   </div>
-  <div class="lcd-screen" id="screen"></div>
+  <div class="lcd-screen theme-wild" id="screen"></div>
   <div class="controls" id="controls">
     <button class="btn btn-primary" onclick="actionCare()">🍖互動/補給</button>
     <button class="btn btn-danger" onclick="actionAdventure()">⚔️推圖/道館</button>
-    <button class="btn" onclick="openMenu()">📱選單/對戰</button>
+    <button class="btn" onclick="openMenu()">📱選單/隊伍</button>
   </div>
 <script>
 // 請將申請到的 Firebase Realtime Database 網址貼在下方引號內：
 const FIREBASE_DB_URL = "";
 
 const OFFLINE_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://w3.org" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="1" width="6" height="1" fill="#0f380f"/><rect x="3" y="2" width="2" height="1" fill="#0f380f"/><rect x="5" y="2" width="6" height="1" fill="#306230"/><rect x="11" y="2" width="2" height="1" fill="#0f380f"/><rect x="2" y="3" width="1" height="2" fill="#0f380f"/><rect x="3" y="3" width="10" height="4" fill="#306230"/><rect x="13" y="3" width="1" height="2" fill="#0f380f"/><rect x="1" y="5" width="1" height="6" fill="#0f380f"/><rect x="14" y="5" width="1" height="6" fill="#0f380f"/><rect x="2" y="7" width="12" height="2" fill="#0f380f"/><rect x="6" y="6" width="4" height="4" fill="#0f380f"/><rect x="7" y="7" width="2" height="2" fill="#9bbc0f"/><rect x="2" y="9" width="12" height="2" fill="#8bac0f"/><rect x="2" y="11" width="1" height="2" fill="#0f380f"/><rect x="3" y="11" width="10" height="2" fill="#8bac0f"/><rect x="13" y="11" width="1" height="2" fill="#0f380f"/><rect x="3" y="13" width="2" height="1" fill="#0f380f"/><rect x="5" y="13" width="6" height="1" fill="#8bac0f"/><rect x="11" y="13" width="2" height="1" fill="#0f380f"/><rect x="5" y="14" width="6" height="1" fill="#0f380f"/></svg>`);
+
 let soundOn = true;
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playTone(freq, type = 'square', duration = 0.1) {
@@ -70,33 +86,123 @@ function toggleSound() {
   document.getElementById('sound-toggle').innerText = soundOn ? '🔊' : '🔇';
   if (soundOn) playTone(660, 'square', 0.08);
 }
-function triggerShake() {
+function triggerFx(type = 'shake') {
   const s = document.getElementById('screen');
-  s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake');
-  if (navigator.vibrate) navigator.vibrate(100);
+  s.classList.remove('shake', 'flash-fx'); void s.offsetWidth;
+  s.classList.add(type === 'flash' ? 'flash-fx' : 'shake');
+  if (navigator.vibrate) navigator.vibrate(type === 'flash' ? [80, 40, 80] : 100);
+}
+window.addEventListener('wheel', (e) => {
+  const scr = document.getElementById('screen');
+  if (scr) scr.scrollTop += e.deltaY;
+}, { passive: true });
+
+const TYPE_ZH = { normal:"一般", fire:"火", water:"水", grass:"草", electric:"電", ice:"冰", fighting:"格鬥", poison:"毒", ground:"地面", flying:"飛行", psychic:"超能力", bug:"蟲", rock:"岩石", ghost:"幽靈", dragon:"龍", dark:"惡", steel:"鋼", fairy:"妖精" };
+const TYPE_KEYS = Object.keys(TYPE_ZH);
+const TYPE_MOVES = {
+  normal:{name:"泰山壓頂",phys:true}, fire:{name:"噴射火焰",phys:false}, water:{name:"水砲",phys:false}, grass:{name:"日光束",phys:false},
+  electric:{name:"十萬伏特",phys:false}, ice:{name:"急凍光線",phys:false}, fighting:{name:"近身戰",phys:true}, poison:{name:"污泥炸彈",phys:false},
+  ground:{name:"地震",phys:true}, flying:{name:"勇鳥猛攻",phys:true}, psychic:{name:"精神強念",phys:false}, bug:{name:"急速折返",phys:true},
+  rock:{name:"尖石攻擊",phys:true}, ghost:{name:"暗影球",phys:false}, dragon:{name:"流星群",phys:false}, dark:{name:"惡之波動",phys:false},
+  steel:{name:"加農光炮",phys:false}, fairy:{name:"月亮之力",phys:false}
+};
+const LEGEND_SIG_MOVES = {
+  150:"精神擊破", 249:"氣旋攻擊", 250:"神聖之火", 382:"根源波動", 383:"斷崖之劍", 384:"畫龍點睛",
+  483:"時光咆哮", 484:"亞空裂斬", 493:"制裁光礫", 643:"青焰", 644:"雷擊", 888:"巨獸斬", 1007:"全開猛撞", 1008:"閃電猛衝"
+};
+const STRONG_AGAINST = {
+  fire:new Array("grass","ice","bug","steel"), water:new Array("fire","ground","rock"), grass:new Array("water","ground","rock"),
+  electric:new Array("water","flying"), ice:new Array("grass","ground","flying","dragon"), fighting:new Array("normal","ice","rock","dark","steel"),
+  poison:new Array("grass","fairy"), ground:new Array("fire","electric","poison","rock","steel"), flying:new Array("grass","fighting","bug"),
+  psychic:new Array("fighting","poison"), bug:new Array("grass","psychic","dark"), rock:new Array("fire","ice","flying","bug"),
+  ghost:new Array("psychic","ghost"), dragon:new Array("dragon"), dark:new Array("psychic","ghost"), steel:new Array("ice","rock","fairy"), fairy:new Array("fighting","dragon","dark")
+};
+const WEAK_AGAINST = {
+  fire:new Array("fire","water","rock","dragon"), water:new Array("water","grass","dragon"), grass:new Array("fire","grass","poison","flying","bug","dragon","steel"),
+  electric:new Array("electric","grass","dragon"), ice:new Array("fire","water","ice","steel"), fighting:new Array("poison","flying","psychic","bug","fairy"),
+  poison:new Array("poison","ground","rock","ghost"), ground:new Array("grass","bug"), flying:new Array("electric","rock","steel"),
+  psychic:new Array("psychic","steel"), bug:new Array("fire","fighting","poison","flying","ghost","steel","fairy"), rock:new Array("fighting","ground","steel"),
+  ghost:new Array("dark"), dragon:new Array("steel"), dark:new Array("fighting","dark","fairy"), steel:new Array("fire","water","electric","steel"), fairy:new Array("fire","poison","steel")
+};
+function calcTypeMult(atkType, defType) {
+  if (STRONG_AGAINST[atkType] && STRONG_AGAINST[atkType].includes(defType)) return 1.5;
+  if (WEAK_AGAINST[atkType] && WEAK_AGAINST[atkType].includes(defType)) return 0.65;
+  return 1.0;
 }
 
-const REGIONS = [
-  { id:"kanto", name:"關都", minId:1, maxId:151, starters:[{id:1,name:"妙蛙種子"},{id:4,name:"小火龍"},{id:7,name:"傑尼龜"}], secret:{id:25,name:"皮卡丘"}, gym1:{name:"華藍道館·小霞",bossId:121}, champ:{name:"關都冠軍·青綠",bossId:6}, legends:[{id:144,name:"急凍鳥"},{id:145,name:"閃電鳥"},{id:146,name:"火焰鳥"},{id:150,name:"超夢"},{id:151,name:"夢幻"}] },
-  { id:"johto", name:"城都", minId:152, maxId:251, starters:[{id:152,name:"菊草葉"},{id:155,name:"火球鼠"},{id:158,name:"小鋸鱷"}], secret:{id:175,name:"波克比"}, gym1:{name:"滿金道館·小茜",bossId:241}, champ:{name:"城都冠軍·渡",bossId:149}, legends:[{id:243,name:"雷公"},{id:244,name:"炎帝"},{id:245,name:"水君"},{id:249,name:"洛奇亞"},{id:250,name:"鳳王"}] },
-  { id:"hoenn", name:"豐緣", minId:252, maxId:386, starters:[{id:252,name:"木守宮"},{id:255,name:"火稚雞"},{id:258,name:"水躍魚"}], secret:{id:280,name:"拉魯拉絲"}, gym1:{name:"橙華道館·千里",bossId:289}, champ:{name:"豐緣冠軍·大吾",bossId:376}, legends:[{id:380,name:"拉帝亞斯"},{id:381,name:"拉帝歐斯"},{id:382,name:"蓋歐卡"},{id:383,name:"固拉多"},{id:384,name:"烈空坐"}] },
-  { id:"sinnoh", name:"神奧", minId:387, maxId:493, starters:[{id:387,name:"草苗龜"},{id:390,name:"小火焰猴"},{id:393,name:"波加曼"}], secret:{id:447,name:"利歐路"}, gym1:{name:"濱海道館·電次",bossId:466}, champ:{name:"神奧冠軍·竹蘭",bossId:445}, legends:[{id:483,name:"帝牙盧卡"},{id:484,name:"帕路奇亞"},{id:487,name:"騎拉帝納"},{id:491,name:"達克萊伊"},{id:493,name:"阿爾宙斯"}] },
-  { id:"unova", name:"合眾", minId:494, maxId:649, starters:[{id:495,name:"藤藤蛇"},{id:498,name:"暖暖豬"},{id:501,name:"水水獺"}], secret:{id:570,name:"索羅亞"}, gym1:{name:"雷文道館·小菊兒",bossId:587}, champ:{name:"合眾冠軍·艾莉絲",bossId:612}, legends:[{id:643,name:"萊希拉姆"},{id:644,name:"捷克羅姆"},{id:646,name:"酋雷姆"},{id:648,name:"美洛耶塔"}] },
-  { id:"kalos", name:"卡洛斯", minId:650, maxId:721, starters:[{id:650,name:"哈力栗"},{id:653,name:"火狐狸"},{id:656,name:"呱呱泡蛙"}], secret:{id:704,name:"黏黏寶"}, gym1:{name:"娑羅道館·可爾妮",bossId:448}, champ:{name:"卡洛斯冠軍·卡露乃",bossId:282}, legends:[{id:716,name:"哲爾尼亞斯"},{id:717,name:"伊裴爾塔爾"},{id:718,name:"基格爾德"}] },
-  { id:"alola", name:"阿羅拉", minId:722, maxId:809, starters:[{id:722,name:"木木梟"},{id:725,name:"火斑喵"},{id:728,name:"球球海獅"}], secret:{id:744,name:"岩狗狗"}, gym1:{name:"島嶼之王·默丹",bossId:53}, champ:{name:"阿羅拉博士·庫庫伊",bossId:745}, legends:[{id:785,name:"卡璞·鳴鳴"},{id:791,name:"索爾迦雷歐"},{id:792,name:"露奈雅拉"},{id:800,name:"奈克洛茲瑪"}] },
-  { id:"galar", name:"伽勒爾", minId:810, maxId:905, starters:[{id:810,name:"敲音猴"},{id:813,name:"炎兔兒"},{id:816,name:"淚眼蜥"}], secret:{id:848,name:"毒電嬰"}, gym1:{name:"拳關道館·奇巴納",bossId:884}, champ:{name:"伽勒爾冠軍·丹帝",bossId:6}, legends:[{id:888,name:"蒼響"},{id:889,name:"藏瑪然特"},{id:890,name:"無極汰那"},{id:898,name:"蕾冠王"}] },
-  { id:"paldea", name:"帕底亞", minId:906, maxId:1025, starters:[{id:906,name:"新葉喵"},{id:909,name:"呆火鱷"},{id:912,name:"潤水鴨"}], secret:{id:921,name:"布撥"}, gym1:{name:"釀光道館·奇樹",bossId:939}, champ:{name:"帕底亞首席冠軍·也慈",bossId:970}, legends:[{id:1007,name:"故勒頓"},{id:1008,name:"密勒頓"},{id:1017,name:"厄鬼椪"},{id:1024,name:"太樂巴戈斯"}] }
-];
+const BABY_EXCLUSIVE = new Array(172, 173, 174, 175, 236, 238, 239, 240, 298, 360, 406, 433, 438, 439, 440, 446, 447, 458, 848);
+const PSEUDO_BABIES = new Array(147, 246, 371, 374, 443, 610, 633, 704, 782, 885, 996);
+
+const REGIONS = new Array(
+  { id:"kanto", name:"關都", minId:1, maxId:151, starters:new Array({id:1,name:"妙蛙種子"},{id:4,name:"小火龍"},{id:7,name:"傑尼龜"}), secret:{id:25,name:"皮卡丘"}, trainer:"火箭隊手下", gym1:{name:"華藍道館·小霞",bossId:121}, champ:{name:"關都冠軍·青綠",bossId:6}, t1:new Array(144,145,146), t2:new Array(150), t3:new Array(151) },
+  { id:"johto", name:"城都", minId:152, maxId:251, starters:new Array({id:152,name:"菊草葉"},{id:155,name:"火球鼠"},{id:158,name:"小鋸鱷"}), secret:{id:175,name:"波克比"}, trainer:"火箭隊幹部", gym1:{name:"滿金道館·小茜",bossId:241}, champ:{name:"城都冠軍·渡",bossId:149}, t1:new Array(243,244,245), t2:new Array(249,250), t3:new Array(251) },
+  { id:"hoenn", name:"豐緣", minId:252, maxId:386, starters:new Array({id:252,name:"木守宮"},{id:255,name:"火稚雞"},{id:258,name:"水躍魚"}), secret:{id:280,name:"拉魯拉絲"}, trainer:"熔岩隊手下", gym1:{name:"橙華道館·千里",bossId:289}, champ:{name:"豐緣冠軍·大吾",bossId:376}, t1:new Array(377,378,379,380,381), t2:new Array(382,383,384), t3:new Array(385,386) },
+  { id:"sinnoh", name:"神奧", minId:387, maxId:493, starters:new Array({id:387,name:"草苗龜"},{id:390,name:"小火焰猴"},{id:393,name:"波加曼"}), secret:{id:447,name:"利歐路"}, trainer:"銀河隊手下", gym1:{name:"濱海道館·電次",bossId:466}, champ:{name:"神奧冠軍·竹蘭",bossId:445}, t1:new Array(480,481,482,485,488), t2:new Array(483,484,487), t3:new Array(491,492,493) },
+  { id:"unova", name:"合眾", minId:494, maxId:649, starters:new Array({id:495,name:"藤藤蛇"},{id:498,name:"暖暖豬"},{id:501,name:"水水獺"}), secret:{id:570,name:"索羅亞"}, trainer:"電漿團手下", gym1:{name:"雷文道館·小菊兒",bossId:587}, champ:{name:"合眾冠軍·艾莉絲",bossId:612}, t1:new Array(638,639,640,641,642), t2:new Array(643,644,646), t3:new Array(647,648,649) },
+  { id:"kalos", name:"卡洛斯", minId:650, maxId:721, starters:new Array({id:650,name:"哈力栗"},{id:653,name:"火狐狸"},{id:656,name:"呱呱泡蛙"}), secret:{id:704,name:"黏黏寶"}, trainer:"閃焰隊手下", gym1:{name:"娑羅道館·可爾妮",bossId:448}, champ:{name:"卡洛斯冠軍·卡露乃",bossId:282}, t1:new Array(716), t2:new Array(717,718), t3:new Array(719,720,721) },
+  { id:"alola", name:"阿羅拉", minId:722, maxId:809, starters:new Array({id:722,name:"木木梟"},{id:725,name:"火斑喵"},{id:728,name:"球球海獅"}), secret:{id:744,name:"岩狗狗"}, trainer:"骷髏隊手下", gym1:{name:"島嶼之王·默丹",bossId:53}, champ:{name:"阿羅拉博士·庫庫伊",bossId:745}, t1:new Array(785,786,787,788), t2:new Array(791,792,800), t3:new Array(801,802,807) },
+  { id:"galar", name:"伽勒爾", minId:810, maxId:905, starters:new Array({id:810,name:"敲音猴"},{id:813,name:"炎兔兒"},{id:816,name:"淚眼蜥"}), secret:{id:848,name:"毒電嬰"}, trainer:"吶喊隊粉絲", gym1:{name:"拳關道館·奇巴納",bossId:884}, champ:{name:"伽勒爾冠軍·丹帝",bossId:6}, t1:new Array(891,894,895), t2:new Array(888,889,890,898), t3:new Array(893) },
+  { id:"paldea", name:"帕底亞", minId:906, maxId:1025, starters:new Array({id:906,name:"新葉喵"},{id:909,name:"呆火鱷"},{id:912,name:"潤水鴨"}), secret:{id:921,name:"布撥"}, trainer:"天星隊手下", gym1:{name:"釀光道館·奇樹",bossId:939}, champ:{name:"帕底亞首席冠軍·也慈",bossId:970}, t1:new Array(1001,1002,1003,1004), t2:new Array(1007,1008,1024), t3:new Array(1017,1025) }
+);
+const ALL_LEGEND_IDS = REGIONS.flatMap(r => r.t1.concat(r.t2, r.t3));
+let pokeCache = JSON.parse(localStorage.getItem('watchmon_cache')) || {};
+async function fetchPokeMeta(id) {
+  if (pokeCache[id] && pokeCache[id].name && pokeCache[id].type) return pokeCache[id];
+  const fallback = { name: `#${id}`, type: "normal", nextId: null };
+  try {
+    const pUrl = "https://" + "pokeapi.co/api/v2/pokemon/" + id;
+    const sUrl = "https://" + "pokeapi.co/api/v2/pokemon-species/" + id;
+    const [pRes, sRes] = await Promise.all([
+      fetch(pUrl).then(r => r.json()),
+      fetch(sUrl).then(r => r.json())
+    ]);
+    const zhObj = sRes.names.find(n => n.language.name === 'zh-Hant') || sRes.names.find(n => n.language.name === 'zh-Hans');
+    const pName = zhObj ? zhObj.name : `#${id}`;
+    const pType = (pRes.types && pRes.types[0] && pRes.types[0].type) ? pRes.types[0].type.name : "normal";
+    let nextId = null;
+    if (sRes.evolution_chain && sRes.evolution_chain.url) {
+      const evoData = await fetch(sRes.evolution_chain.url).then(r => r.json());
+      const findNext = (node) => {
+        const curId = parseInt(node.species.url.split('/').filter(Boolean).pop());
+        if (curId === id && node.evolves_to && node.evolves_to.length > 0) {
+          return parseInt(node.evolves_to[0].species.url.split('/').filter(Boolean).pop());
+        }
+        for (let child of (node.evolves_to || new Array())) {
+          const res = findNext(child);
+          if (res) return res;
+        }
+        return null;
+      };
+      nextId = findNext(evoData.chain);
+    }
+    pokeCache[id] = { name: pName, type: pType, nextId };
+    localStorage.setItem('watchmon_cache', JSON.stringify(pokeCache));
+    return pokeCache[id];
+  } catch (e) {
+    return pokeCache[id] || fallback;
+  }
+}
+
+function getSpriteUrl(id, back = false, shiny = false) {
+  const host = "https://" + "raw." + "githubusercontent.com";
+  const path = "/PokeAPI/sprites/master/sprites/pokemon/";
+  return host + path + (back ? "back/" : "") + (shiny ? "shiny/" : "") + id + ".png";
+}
+
+function randomTera() { return TYPE_KEYS[Math.floor(Math.random() * TYPE_KEYS.length)]; }
 
 function loadCleanState() {
   const def = {
     initialized: false, currentRegionIdx: 0, regionProgress: {}, regionSteps: {},
-    partnerId: 25, partnerName: "皮卡丘", lv: 5, exp: 0, energy: 100,
-    todayStepsImported: 0, eggSteps: 0, caught: [], lastTick: Date.now()
+    team: new Array(), activeIdx: 0,
+    energy: 100, teraCharge: 100,
+    riftCharge: 0, greatBalls: 2,
+    todayStepsImported: 0, egg: null,
+    caught: new Array(), shinyCaught: new Array(), lastTick: Date.now()
   };
   try {
-    const saved = JSON.parse(localStorage.getItem('watchmon_v3_save'));
-    if (saved && Array.isArray(saved.caught)) return Object.assign(def, saved);
+    const saved = JSON.parse(localStorage.getItem('watchmon_v4_save'));
+    if (saved && Array.isArray(saved.team) && Array.isArray(saved.caught)) return Object.assign(def, saved);
   } catch (e) {}
   return def;
 }
@@ -104,22 +210,21 @@ let state = loadCleanState();
 
 function saveGame() {
   state.lastTick = Date.now();
-  localStorage.setItem('watchmon_v3_save', JSON.stringify(state));
+  localStorage.setItem('watchmon_v4_save', JSON.stringify(state));
   updateTopBar();
 }
 function getCurRegion() { return REGIONS[state.currentRegionIdx] || REGIONS[0]; }
+function getLeadPoke() { return state.team[state.activeIdx] || state.team[0]; }
 function getRegionCaughtCount(r) { return state.caught.filter(id => id >= r.minId && id <= r.maxId).length; }
-
 function updateTopBar() {
   if (!state.initialized) {
-    document.getElementById('top-gym').innerText = "WatchMon 冒險啟程";
+    document.getElementById('top-gym').innerText = "WatchMon 終極版";
     document.getElementById('top-energy').innerText = "NEW";
     return;
   }
-  const r = getCurRegion();
-  const stage = state.regionProgress[r.id] || 0;
+  const r = getCurRegion(), stage = state.regionProgress[r.id] || 0;
   const badgeIcon = stage >= 2 ? "👑" : (stage === 1 ? "🏅" : "🧭");
-  document.getElementById('top-gym').innerText = `${badgeIcon}${r.name} | 圖鑑:${getRegionCaughtCount(r)}`;
+  document.getElementById('top-gym').innerText = `${badgeIcon}${r.name} | 💎${state.teraCharge}%`;
   document.getElementById('top-energy').innerText = `⚡${Math.floor(state.energy)}%`;
 }
 
@@ -128,12 +233,18 @@ function recoverOfflineEnergy() {
   if (mins > 0) { state.energy = Math.min(100, state.energy + Math.floor(mins / 3)); saveGame(); }
 }
 
+function setScreenTheme(theme = 'wild') {
+  const s = document.getElementById('screen');
+  s.className = `lcd-screen theme-${theme}`;
+}
+
 function renderIntroRegionSelect() {
+  setScreenTheme('wild');
   let html = `<div class="stat-header"><span>🌍 選擇你的出發地區</span></div><div class="menu-list">`;
   REGIONS.forEach((r, idx) => { html += `<button class="menu-item" onclick="renderIntroStarterSelect(${idx})">📍 ${r.name}地區 (#${r.minId}~${r.maxId})</button>`; });
   html += `</div>`;
   document.getElementById('screen').innerHTML = html;
-  document.getElementById('controls').innerHTML = `<div class="msg-box" style="grid-column:span 3;">轉動錶冠選擇出生地區！</div>`;
+  document.getElementById('controls').innerHTML = `<div class="msg-box" style="grid-column:span 3;">轉動右旋鈕選擇出生地區！</div>`;
 }
 
 function renderIntroStarterSelect(regionIdx) {
@@ -153,14 +264,19 @@ function triggerStarterSecret(regionIdx) {
   document.getElementById('controls').innerHTML = `<button class="btn btn-primary" style="grid-column:span 2;" onclick="confirmStart(${regionIdx},${r.secret.id},'${r.secret.name}',true)">🤝 決定就是你了！</button><button class="btn" onclick="renderIntroStarterSelect(${regionIdx})">🔙 返回</button>`;
 }
 
-function confirmStart(regionIdx, pokeId, pokeName, isSecret) {
+async function confirmStart(regionIdx, pokeId, pokeName, isSecret) {
   const r = REGIONS[regionIdx];
+  const meta = await fetchPokeMeta(pokeId);
+  const isShiny = Math.random() < 0.05;
   state.initialized = true; state.currentRegionIdx = regionIdx;
   state.regionProgress[r.id] = 0; state.regionSteps[r.id] = 0;
-  state.partnerId = pokeId; state.partnerName = pokeName; state.caught = [pokeId];
+  state.team = new Array({ id: pokeId, name: pokeName, lv: 5, exp: 0, type: meta.type, tera: randomTera(), shiny: isShiny });
+  state.activeIdx = 0; state.caught = new Array(pokeId);
+  if (isShiny) state.shinyCaught.push(pokeId);
   saveGame(); playTone(784, 'square', 0.2);
-  renderHome(isSecret ? `彩蛋夥伴【${pokeName}】加入！冒險開始！` : `與【${pokeName}】在${r.name}展開冒險！`);
+  renderHome(`${isShiny ? '✨色違' : ''}${pokeName}加入！在${r.name}展開冒險！`);
 }
+
 function checkUrlParams() {
   if (!state.initialized) return;
   const params = new URLSearchParams(window.location.search);
@@ -168,187 +284,457 @@ function checkUrlParams() {
   if (!isNaN(steps) && steps > 0) {
     const diff = steps > state.todayStepsImported ? (steps - state.todayStepsImported) : steps;
     state.todayStepsImported = steps;
-    addProgressSteps(diff, `捷徑同步 +${diff} 步！`);
+    addProgressSteps(diff, `捷徑同步 +${diff} 步！`, true);
     window.history.replaceState({}, document.title, window.location.pathname);
   }
   const vs = params.get('vs');
   if (vs) {
-    const [bId, bLv, bName] = vs.split('-');
+    const parts = vs.split('-');
     window.history.replaceState({}, document.title, window.location.pathname);
-    setTimeout(() => startBattle(parseInt(bId) || 150, parseInt(bLv) || state.lv, decodeURIComponent(bName || "好友分身"), 'pvp', false), 300);
+    setTimeout(() => startBattle({
+      id: parseInt(parts[0]) || 150, lv: parseInt(parts[1]) || getLeadPoke().lv,
+      name: decodeURIComponent(parts[2] || "好友王牌"), type: parts[3] || "psychic",
+      shiny: parts[4] === '1', mode: 'pvp', catchable: false
+    }), 300);
   }
 }
 
-function addProgressSteps(steps, customMsg) {
+function addProgressSteps(steps, customMsg, isRealExercise = false) {
   const r = getCurRegion();
   state.regionSteps[r.id] = (state.regionSteps[r.id] || 0) + steps;
-  state.energy = Math.min(100, state.energy + Math.floor(steps / 200));
-  gainExp(Math.floor(steps / 50));
-  if (state.eggSteps > 0) {
-    state.eggSteps = Math.max(0, state.eggSteps - steps);
-    if (state.eggSteps === 0) { hatchEgg(); return; }
+  state.riftCharge = Math.min(3000, state.riftCharge + steps);
+  state.teraCharge = Math.min(100, state.teraCharge + Math.floor(steps / 5));
+  if (isRealExercise) {
+    state.energy = Math.min(100, state.energy + Math.floor(steps / 150));
+    gainExp(Math.floor(steps / 40));
+  }
+  if (state.egg) {
+    state.egg.steps = Math.max(0, state.egg.steps - steps);
+    if (state.egg.steps === 0) { hatchEgg(); return; }
   }
   saveGame();
-  renderHome(customMsg || `推進 +${steps} 步！經驗與體力提升！`);
+  renderHome(customMsg || `推進 +${steps} 步！`);
 }
-
-function getSpriteUrl(id, back = false) {
-  const host = "https://" + "raw." + "githubusercontent.com";
-  const path = "/PokeAPI/sprites/master/sprites/pokemon/";
-  return back ? (host + path + "back/" + id + ".png") : (host + path + id + ".png");
-}
-
 function renderHome(msg = "準備好探索了嗎？") {
   resetBottomControls();
-  const r = getCurRegion(), stage = state.regionProgress[r.id] || 0, curSteps = state.regionSteps[r.id] || 0;
+  setScreenTheme('wild');
+  const r = getCurRegion(), lead = getLeadPoke();
+  const stage = state.regionProgress[r.id] || 0, curSteps = state.regionSteps[r.id] || 0;
   let targetTitle = "已制霸本區", reqSteps = 5000;
   if (stage === 0) { targetTitle = r.gym1.name.split('·')[1]; reqSteps = 2000; }
   else if (stage === 1) { targetTitle = r.champ.name.split('·')[1]; reqSteps = 5000; }
   const stepPct = stage >= 2 ? 100 : Math.min(100, Math.floor((curSteps / reqSteps) * 100));
   const totalInRegion = r.maxId - r.minId + 1, caughtInRegion = getRegionCaughtCount(r);
-  const rightInfo = state.eggSteps > 0 ? `🥚剩${state.eggSteps}步` : `收集:${caughtInRegion}/${totalInRegion}`;
+  const rightInfo = state.egg ? `🥚${state.egg.type}(${state.egg.steps}步)` : `圖鑑:${caughtInRegion}/${totalInRegion}`;
 
   document.getElementById('screen').innerHTML = `
-    <div class="stat-header"><span>Lv.${state.lv} ${state.partnerName}</span><span>${rightInfo}</span></div>
-    <div style="font-size:10px;display:flex;justify-content:space-between;margin-top:2px;">
-      <span>${stage >= 2 ? '✅可切換新地圖' : '目標[' + targetTitle + ']'}</span>
-      <span>${stage >= 2 ? curSteps + '步' : curSteps + '/' + reqSteps + '步'}</span>
+    <div class="stat-header"><span>Lv.${lead.lv} ${lead.shiny ? '✨' : ''}${lead.name}</span><span>${rightInfo}</span></div>
+    <div style="font-size:9.5px;display:flex;justify-content:space-between;margin-top:1px;">
+      <span>[${TYPE_ZH[lead.type]}/💎${TYPE_ZH[lead.tera]}]</span>
+      <span>${stage >= 2 ? '👑已通關 ' + curSteps + '步' : '目標' + targetTitle + ' ' + curSteps + '/' + reqSteps}</span>
     </div>
     <div class="hp-bar-wrap"><div class="hp-bar" style="width:${stepPct}%"></div></div>
-    <div class="stage"><img class="poke-sprite" src="${getSpriteUrl(state.partnerId)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'"></div>
+    <div class="stage"><img class="poke-sprite" src="${getSpriteUrl(lead.id, false, lead.shiny)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'"></div>
     <div class="msg-box">${msg}</div>`;
 }
 
 function actionCare() {
   playTone(523, 'square', 0.08); setTimeout(() => playTone(659, 'square', 0.1), 80);
-  const r = getCurRegion();
-  state.energy = Math.min(100, state.energy + 15);
-  state.regionSteps[r.id] = (state.regionSteps[r.id] || 0) + 300;
-  if (state.eggSteps > 0) {
-    state.eggSteps = Math.max(0, state.eggSteps - 300);
-    if (state.eggSteps === 0) { hatchEgg(); return; }
-  }
-  gainExp(15); saveGame();
-  renderHome(`餵食與撫摸！體力+15% 進度+300！`);
+  state.energy = Math.min(100, state.energy + 12);
+  state.teraCharge = Math.min(100, state.teraCharge + 35);
+  gainExp(10);
+  const isCrit = Math.random() < 0.10;
+  const stepGain = isCrit ? 150 : 5;
+  addProgressSteps(stepGain, isCrit ? `🎉心情大好！暴衝前進 +150 步！太晶+35%` : `🍖撫摸互動！進度 +5 步，體力+12%`, false);
 }
 
-function actionAdventure() {
-  if (state.energy < 10) { playTone(200, 'sawtooth', 0.2); renderHome("體力不足10%！點左側[互動/補給]恢復！"); return; }
+async function actionAdventure() {
+  if (state.energy < 10) { playTone(200, 'sawtooth', 0.2); renderHome("體力不足10%！點左側[互動/補給]或走路恢復！"); return; }
   state.energy -= 10;
-  const r = getCurRegion(), stage = state.regionProgress[r.id] || 0, curSteps = state.regionSteps[r.id] || 0;
-  if (stage === 0 && curSteps >= 2000) { startBattle(r.gym1.bossId, state.lv + 1, r.gym1.name, 'gym1', false); return; }
-  if (stage === 1 && curSteps >= 5000) { startBattle(r.champ.bossId, state.lv + 3, r.champ.name, 'champ', false); return; }
-  if (state.eggSteps === 0 && Math.random() < 0.15) {
-    state.eggSteps = 1500; playTone(880, 'triangle', 0.2); saveGame();
-    renderHome(`在${r.name}草叢發現【神秘蛋】！需1500步孵化！`); return;
+  const r = getCurRegion(), lead = getLeadPoke();
+  const stage = state.regionProgress[r.id] || 0, curSteps = state.regionSteps[r.id] || 0;
+
+  if (stage === 0 && curSteps >= 2000) {
+    const meta = await fetchPokeMeta(r.gym1.bossId);
+    triggerGymIntro(r.gym1.name, () => startBattle({ id: r.gym1.bossId, lv: lead.lv + 1, name: r.gym1.name, type: meta.type, tera: randomTera(), shiny: false, mode: 'gym1', catchable: false }));
+    return;
   }
-  const wildId = Math.floor(Math.random() * (r.maxId - r.minId + 1)) + r.minId;
-  startBattle(wildId, Math.max(2, state.lv + Math.floor(Math.random() * 3) - 1), `${r.name}野生 #${wildId}`, 'wild', true);
+  if (stage === 1 && curSteps >= 5000) {
+    const meta = await fetchPokeMeta(r.champ.bossId);
+    triggerGymIntro(r.champ.name, () => startBattle({ id: r.champ.bossId, lv: lead.lv + 3, name: r.champ.name, type: meta.type, tera: randomTera(), shiny: false, mode: 'champ', catchable: false }));
+    return;
+  }
+
+  if (!state.egg && Math.random() < 0.15) {
+    const is5km = Math.random() < 0.35;
+    state.egg = { type: is5km ? '5km' : '2km', steps: is5km ? 3000 : 1500 };
+    playTone(880, 'triangle', 0.2); saveGame();
+    renderHome(`在${r.name}草叢發現【${state.egg.type}神秘蛋】！需${state.egg.steps}步孵化！`);
+    return;
+  }
+
+  const allRegionLegs = r.t1.concat(r.t2, r.t3);
+  const unCaughtLegs = allRegionLegs.filter(id => !state.caught.includes(id));
+  if (unCaughtLegs.length > 0 && Math.random() < 0.04) {
+    const legId = unCaughtLegs[Math.floor(Math.random() * unCaughtLegs.length)];
+    const meta = await fetchPokeMeta(legId);
+    startBattle({ id: legId, lv: lead.lv + 4, name: `👁️傳說目擊·${meta.name}`, type: meta.type, shiny: false, mode: 'legend_glimpse', catchable: false });
+    return;
+  }
+
+  let wildId = Math.floor(Math.random() * (r.maxId - r.minId + 1)) + r.minId;
+  while (BABY_EXCLUSIVE.includes(wildId) || ALL_LEGEND_IDS.includes(wildId)) {
+    wildId = Math.floor(Math.random() * (r.maxId - r.minId + 1)) + r.minId;
+  }
+  const meta = await fetchPokeMeta(wildId);
+
+  if (Math.random() < 0.22) {
+    setScreenTheme('trainer');
+    playTone(880, 'square', 0.12); triggerFx('shake');
+    document.getElementById('screen').innerHTML = `<div class="stage"><div style="font-size:36px;font-weight:bold;">❗</div><div style="font-size:12px;font-weight:bold;margin-top:4px;">與【${r.trainer}】視線對上了！</div></div>`;
+    setTimeout(() => {
+      startBattle({ id: wildId, lv: Math.max(3, lead.lv), name: `🧢${r.trainer}·${meta.name}`, type: meta.type, shiny: false, mode: 'trainer', catchable: false });
+    }, 650);
+    return;
+  }
+
+  const isShiny = Math.random() < 0.02;
+  startBattle({ id: wildId, lv: Math.max(2, lead.lv + Math.floor(Math.random() * 3) - 1), name: meta.name, type: meta.type, shiny: isShiny, mode: 'wild', catchable: true });
+}
+
+function triggerGymIntro(gymName, cb) {
+  setScreenTheme('gym');
+  playTone(220, 'sawtooth', 0.15); setTimeout(() => playTone(180, 'sawtooth', 0.25), 160);
+  triggerFx('flash');
+  document.getElementById('screen').innerHTML = `<div class="stage"><div style="font-size:24px;">🏆</div><div style="font-size:13px;font-weight:bold;margin-top:4px;">道館頭目挑戰！</div><div style="font-size:11px;margin-top:2px;">${gymName}</div></div>`;
+  setTimeout(cb, 800);
 }
 
 let battleState = null;
-function startBattle(enemyId, enemyLv, enemyName, mode = 'wild', catchable = true) {
-  playTone(440, 'square', 0.08); setTimeout(() => playTone(587, 'square', 0.15), 90);
-  battleState = { enemyId, enemyLv, enemyName, mode, catchable, myHp: 100, enemyHp: 100, teraUsed: false };
-  renderBattle("遭遇 " + enemyName + "！");
+function startBattle(enemyObj) {
+  const lead = getLeadPoke();
+  battleState = {
+    enemy: enemyObj, myHp: 100, enemyHp: 100,
+    myCurType: lead.type, myTeraActive: false,
+    enCurType: enemyObj.type, enTeraActive: false
+  };
+  if (enemyObj.mode === 'wild') setScreenTheme('wild');
+  else if (enemyObj.mode === 'trainer') setScreenTheme('trainer');
+  else if (enemyObj.mode === 'gym1' || enemyObj.mode === 'champ') setScreenTheme('gym');
+  else setScreenTheme('legend');
+
+  const tag = enemyObj.mode === 'wild' ? (state.caught.includes(enemyObj.id) ? '🔴' : '🆕') : '';
+  const introLog = enemyObj.mode === 'legend_glimpse'
+    ? `⚡${enemyObj.name}現身！神聖氣場讓精靈球無法靠近！`
+    : `遭遇 ${tag}${enemyObj.shiny ? '✨色違' : ''}${enemyObj.name} [${TYPE_ZH[enemyObj.type]}]！`;
+  renderBattle(introLog);
 }
 
 function renderBattle(log) {
-  const b = battleState, canThrowBall = b.catchable && b.mode !== 'pvp';
+  const b = battleState, lead = getLeadPoke(), e = b.enemy;
+  const isWildOrRift = (e.mode === 'wild' || e.mode === 'rift');
+  const tag = e.mode === 'wild' ? (state.caught.includes(e.id) ? '🔴' : '🆕') : '';
+  const myMove = LEGEND_SIG_MOVES[lead.id] || TYPE_MOVES[lead.type].name;
+  const canTera = (!b.myTeraActive && state.teraCharge >= 100);
+
   document.getElementById('screen').innerHTML = `
-    <div class="stat-header"><span>${b.enemyName} Lv.${b.enemyLv}</span><span>HP:${b.enemyHp}%</span></div>
+    <div class="stat-header"><span>${tag}${e.shiny ? '✨' : ''}${e.name} Lv.${e.lv}</span><span>HP:${b.enemyHp}%</span></div>
     <div class="hp-bar-wrap"><div class="hp-bar" style="width:${b.enemyHp}%"></div></div>
     <div style="display:flex;justify-content:space-between;align-items:center;flex:1;padding:0 4px;">
-      <img src="${getSpriteUrl(state.partnerId, true)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'" style="width:66px;height:66px;image-rendering:pixelated;">
-      <img src="${getSpriteUrl(b.enemyId, false)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'" style="width:66px;height:66px;image-rendering:pixelated;">
+      <img id="my-sprite" src="${getSpriteUrl(lead.id, true, lead.shiny)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'" style="width:64px;height:64px;image-rendering:pixelated;">
+      <img id="en-sprite" src="${getSpriteUrl(e.id, false, e.shiny)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'" style="width:64px;height:64px;image-rendering:pixelated;">
     </div>
-    <div class="stat-header" style="border:none;"><span>${state.partnerName} Lv.${state.lv}</span><span>HP:${b.myHp}%</span></div>
+    <div class="stat-header" style="border:none;"><span>${b.myTeraActive ? '💎' : ''}${lead.name} Lv.${lead.lv}</span><span>HP:${b.myHp}%</span></div>
     <div class="msg-box">${log}</div>`;
+
+  const thirdBtn = isWildOrRift
+    ? `<button class="btn" onclick="openBallMenu()">🔴丟球(${state.greatBalls > 0 ? '高' + state.greatBalls : '普'})</button>`
+    : `<button class="btn" onclick="openBattleSwitchMenu()">🔄換隊友</button>`;
+
   document.getElementById('controls').innerHTML = `
-    <button class="btn btn-danger" onclick="battleAttack(false)">💥一般攻擊</button>
-    <button class="btn btn-primary" onclick="battleAttack(true)">💎太晶爆發</button>
-    <button class="btn" onclick="battleCatchOrRun()">${canThrowBall ? '🔴丟精靈球' : '🏃撤退'}</button>`;
+    <button class="btn btn-danger" onclick="battleAttack(false)">💥${myMove}</button>
+    <button class="btn btn-primary" ${canTera ? '' : 'disabled'} onclick="battleAttack(true)">${b.myTeraActive ? '💎已太晶' : (state.teraCharge >= 100 ? '💎太晶化' : '💎充能' + state.teraCharge + '%')}</button>
+    ${thirdBtn}`;
 }
+function battleAttack(useTera) {
+  const b = battleState, lead = getLeadPoke(), e = b.enemy;
+  let atkType = lead.type, moveName = LEGEND_SIG_MOVES[lead.id] || TYPE_MOVES[lead.type].name;
+  let isPhys = TYPE_MOVES[lead.type].phys, powerBonus = 1.0;
 
-function battleAttack(isTera) {
-  const b = battleState;
-  let dmg = Math.floor(Math.random() * 20) + 22, prefix = "使出衝撞！";
-  if (isTera && !b.teraUsed) { b.teraUsed = true; dmg = Math.floor(dmg * 1.7); prefix = "✨太晶化！威力大增！"; playTone(987, 'square', 0.15); }
-  else { playTone(300, 'sawtooth', 0.1); }
-  b.enemyHp = Math.max(0, b.enemyHp - dmg); triggerShake();
+  if (useTera && !b.myTeraActive && state.teraCharge >= 100) {
+    b.myTeraActive = true; b.myCurType = lead.tera; state.teraCharge = 0;
+    atkType = lead.tera; moveName = `太晶爆發(${TYPE_ZH[lead.tera]})`; powerBonus = 1.35;
+    playTone(987, 'square', 0.15); triggerFx('flash');
+  } else {
+    playTone(isPhys ? 260 : 520, isPhys ? 'sawtooth' : 'square', 0.1);
+    if (isPhys) { const sp = document.getElementById('my-sprite'); if (sp) sp.classList.add('lunge-my'); }
+    else { triggerFx('flash'); }
+  }
+
+  const mult = calcTypeMult(atkType, b.enCurType), lvFactor = 1 + (lead.lv - e.lv) * 0.04;
+  const dmg = Math.max(8, Math.floor((Math.random() * 14 + 22) * mult * powerBonus * lvFactor));
+  b.enemyHp = Math.max(0, b.enemyHp - dmg);
+
+  if (e.mode === 'legend_glimpse') {
+    saveGame();
+    renderHome(`👁️${e.name}擋下攻擊並飛向了時空裂縫！(需開圖鑑進裂縫收服)`);
+    return;
+  }
   if (b.enemyHp === 0) { winBattle(); return; }
-  const eDmg = Math.floor(Math.random() * 18) + 12;
+
+  let enPrefix = "";
+  if ((e.mode === 'gym1' || e.mode === 'champ') && b.enemyHp <= 45 && !b.enTeraActive && e.tera) {
+    b.enTeraActive = true; b.enCurType = e.tera; enPrefix = `對手太晶化(${TYPE_ZH[e.tera]})！`;
+  }
+
+  const eMult = calcTypeMult(b.enCurType, b.myCurType), eLvFactor = 1 + (e.lv - lead.lv) * 0.04;
+  const eDmg = Math.max(6, Math.floor((Math.random() * 12 + 15) * eMult * eLvFactor));
   b.myHp = Math.max(0, b.myHp - eDmg);
-  if (b.myHp === 0) { playTone(150, 'sawtooth', 0.3); saveGame(); renderHome("體力耗盡落敗了...點左側補給恢復！"); return; }
-  renderBattle(`${prefix}造成${dmg}%傷害！敵反擊-${eDmg}%`);
+
+  if (b.myHp === 0) {
+    playTone(150, 'sawtooth', 0.3); saveGame();
+    renderHome("夥伴體力耗盡落敗了...點左側補給恢復！");
+    return;
+  }
+  const effText = mult > 1 ? "效果絕佳！" : (mult < 1 ? "效果不好..." : "");
+  renderBattle(`${moveName}${effText}-${dmg}%！${enPrefix}敵反擊-${eDmg}%`);
 }
 
-function battleCatchOrRun() {
-  const b = battleState;
-  if (!b.catchable || b.mode === 'pvp') { renderHome("安全撤退回營地！"); return; }
-  const catchRate = (100 - b.enemyHp) / 100 + 0.35;
+function openBallMenu() {
+  document.getElementById('controls').innerHTML = `
+    <button class="btn btn-danger" onclick="throwBall(false)">🔴精靈球(無限)</button>
+    <button class="btn btn-primary" ${state.greatBalls > 0 ? '' : 'disabled'} onclick="throwBall(true)">🔵高級球(${state.greatBalls})</button>
+    <button class="btn" onclick="openBattleSwitchMenu()">🔄換隊友/逃</button>`;
+}
+
+function throwBall(useGreat) {
+  const b = battleState, e = b.enemy;
+  if (useGreat && state.greatBalls > 0) state.greatBalls--;
+  const hpFactor = (100 - b.enemyHp) / 100;
+  const legendPenalty = e.mode === 'rift' ? 0.55 : 1.0;
+  const ballBonus = useGreat ? 1.65 : 1.0;
+  const catchRate = Math.min(0.92, (0.06 + hpFactor * 0.65) * ballBonus * legendPenalty);
+
   playTone(700, 'triangle', 0.15);
   if (Math.random() < catchRate) {
-    if (!state.caught.includes(b.enemyId)) state.caught.push(b.enemyId);
-    gainExp(40); saveGame(); renderHome(`🎉太棒了！成功收服 ${b.enemyName}！`);
+    if (!state.caught.includes(e.id)) state.caught.push(e.id);
+    if (e.shiny && !state.shinyCaught.includes(e.id)) state.shinyCaught.push(e.id);
+    gainExp(e.mode === 'rift' ? 120 : 35);
+    saveGame();
+    renderHome(`🎉成功收服 ${e.shiny ? '✨色違' : ''}${e.name}！已登錄圖鑑！`);
   } else {
-    b.myHp = Math.max(1, b.myHp - 15); renderBattle("可惜沒抓到！寶可夢掙脫並反擊了！");
+    b.myHp = Math.max(1, b.myHp - 16);
+    renderBattle(`可惜球震動兩下爆開了！對手趁機反擊(-16%)！`);
   }
 }
 
+function openBattleSwitchMenu() {
+  let html = `<div class="stat-header"><span>選擇替換上場隊友</span></div><div class="menu-list">`;
+  state.team.forEach((p, idx) => {
+    html += `<button class="menu-item" onclick="switchBattlePoke(${idx})">${idx === state.activeIdx ? '▶' : ''}Lv.${p.lv} ${p.shiny ? '✨' : ''}${p.name} [${TYPE_ZH[p.type]}]</button>`;
+  });
+  html += `<button class="menu-item" style="background:#e63946;color:#fff;" onclick="renderHome('安全撤退回營地！')">🏃 放棄戰鬥並撤退</button></div>`;
+  document.getElementById('screen').innerHTML = html;
+}
+
+function switchBattlePoke(idx) {
+  state.activeIdx = idx;
+  const lead = getLeadPoke();
+  battleState.myCurType = battleState.myTeraActive ? lead.tera : lead.type;
+  renderBattle(`去吧！${lead.name}！`);
+}
+
 function winBattle() {
-  const b = battleState, r = getCurRegion();
+  const b = battleState, e = b.enemy, r = getCurRegion();
   playTone(523, 'square', 0.1); setTimeout(() => playTone(659, 'square', 0.1), 100); setTimeout(() => playTone(784, 'square', 0.2), 200);
-  gainExp(b.mode === 'champ' ? 120 : (b.mode === 'gym1' ? 80 : 40));
-  state.regionSteps[r.id] = (state.regionSteps[r.id] || 0) + 500;
-  let winMsg = `勝利！經驗提升，${r.name}進度+500！`;
-  if (b.mode === 'gym1') { state.regionProgress[r.id] = 1; winMsg = `🏅擊敗道館！朝${r.name}冠軍邁進(需5000步)！`; }
-  else if (b.mode === 'champ') { state.regionProgress[r.id] = 2; winMsg = `👑稱霸${r.name}聯盟！已解鎖選單【切換新地區】船票！`; }
+  const expGain = e.mode === 'champ' ? 140 : (e.mode === 'gym1' ? 90 : (e.mode === 'trainer' ? 60 : 30));
+  gainExp(expGain);
+  const stepAdd = e.mode === 'trainer' ? 40 : 10;
+  state.regionSteps[r.id] = (state.regionSteps[r.id] || 0) + stepAdd;
+  let winMsg = `勝利！經驗+${expGain}，進度+${stepAdd}步！`;
+
+  if (e.mode === 'trainer') {
+    state.greatBalls++;
+    winMsg = `🧢擊敗訓練家！經驗+${expGain}，獲得【高級球x1】！`;
+  } else if (e.mode === 'gym1') {
+    state.regionProgress[r.id] = 1; state.greatBalls += 2;
+    winMsg = `🏅擊敗道館！獲高級球x2，朝${r.name}冠軍邁進(需5000步)！`;
+  } else if (e.mode === 'champ') {
+    state.regionProgress[r.id] = 2; state.egg = { type: '10km', steps: 5000 };
+    winMsg = `👑稱霸${r.name}聯盟！解鎖跨區船票＋獲得【10km準神蛋】！`;
+  }
   saveGame(); renderHome(winMsg);
 }
 
-function gainExp(amt) {
-  state.exp += amt;
-  while (state.exp >= state.lv * 25) {
-    state.exp -= state.lv * 25; state.lv++;
-    if ((state.lv === 16 || state.lv === 36) && state.partnerId < 1025) {
-      state.partnerId++; state.partnerName = `進化型 #${state.partnerId}`;
-      if (!state.caught.includes(state.partnerId)) state.caught.push(state.partnerId);
+async function gainExp(amt) {
+  const lead = getLeadPoke();
+  lead.exp += amt;
+  while (lead.exp >= lead.lv * 25) {
+    lead.exp -= lead.lv * 25;
+    lead.lv++;
+    if (lead.lv >= 16) {
+      const meta = await fetchPokeMeta(lead.id);
+      if (meta.nextId) {
+        const nextMeta = await fetchPokeMeta(meta.nextId);
+        if (lead.lv >= 32 || !nextMeta.nextId || lead.id < meta.nextId) {
+          lead.id = meta.nextId; lead.name = nextMeta.name; lead.type = nextMeta.type;
+          if (!state.caught.includes(lead.id)) state.caught.push(lead.id);
+          if (lead.shiny && !state.shinyCaught.includes(lead.id)) state.shinyCaught.push(lead.id);
+        }
+      }
     }
   }
 }
 
-function hatchEgg() {
-  const r = getCurRegion();
-  const rarePool = [151, 175, 251, 280, 385, 447, 704, 802, 921, r.secret.id];
-  const hatchedId = rarePool[Math.floor(Math.random() * rarePool.length)];
+async function hatchEgg() {
+  const r = getCurRegion(), eggType = state.egg.type;
+  state.egg = null;
+  let pool = BABY_EXCLUSIVE, shinyRate = 0.05;
+  if (eggType === '5km') pool = r.starters.map(s => s.id).concat(new Array(r.secret.id, 133, 132));
+  else if (eggType === '10km') { pool = PSEUDO_BABIES; shinyRate = 0.15; }
+  const hatchedId = pool[Math.floor(Math.random() * pool.length)];
+  const meta = await fetchPokeMeta(hatchedId);
+  const isShiny = Math.random() < shinyRate;
   if (!state.caught.includes(hatchedId)) state.caught.push(hatchedId);
+  if (isShiny && !state.shinyCaught.includes(hatchedId)) state.shinyCaught.push(hatchedId);
   playTone(587, 'square', 0.1); setTimeout(() => playTone(880, 'square', 0.25), 120);
-  saveGame(); renderHome(`🐣蛋孵化了！誕生了稀有寶可夢 #${hatchedId}！`);
+  saveGame();
+  renderHome(`🐣${eggType}蛋孵化！誕生了 ${isShiny ? '✨色違' : ''}${meta.name} [${TYPE_ZH[meta.type]}]！`);
 }
+
 function openMenu() {
   const r = getCurRegion(), stage = state.regionProgress[r.id] || 0;
-  const reqCaught = Math.max(5, Math.floor((r.maxId - r.minId + 1) * 0.15)), curCaught = getRegionCaughtCount(r);
+  const totalInRegion = r.maxId - r.minId + 1, curCaught = getRegionCaughtCount(r);
+  const pct = Math.floor((curCaught / totalInRegion) * 100);
   document.getElementById('screen').innerHTML = `
-    <div class="stat-header"><span>選單 (轉錶冠捲動)</span></div>
+    <div class="stat-header"><span>選單 (轉右旋鈕捲動)</span></div>
     <div class="menu-list">
+      <button class="menu-item" onclick="openTeamMenu()">⚔️ 出戰隊伍 (${state.team.length}/6隻·獨立等級)</button>
+      <button class="menu-item" onclick="openDexMenu()">📖 ${r.name}圖鑑 (${curCaught}/${totalInRegion} · ${pct}%)</button>
+      <button class="menu-item" onclick="openRiftMenu(${pct})">⚡ 三階神獸裂縫 (充能:${state.riftCharge}/3000)</button>
       <button class="menu-item" onclick="openMapSwitchMenu()">🚢 切換地區地圖 (${stage >= 2 ? '✅已解鎖' : '🔒需擊敗冠軍'})</button>
-      <button class="menu-item" onclick="summonRegionLegendary(${reqCaught})">⚡ ${r.name}神獸裂縫 (圖鑑 ${curCaught}/${reqCaught})</button>
-      <button class="menu-item" onclick="openPvpMenu()">⚔️ 雙人手錶對戰 (PVP)</button>
-      <button class="menu-item" onclick="startTreadmill(15)">🏃 滑步機特訓 (15分倒數)</button>
-      <button class="menu-item" onclick="addProgressSteps(2000,'手動兌換 +2000 步！')">👟 兌換 +2000 步數</button>
-      <button class="menu-item" onclick="openStarterSelect()">🔄 更換出戰夥伴 (總圖鑑:${state.caught.length})</button>
+      <button class="menu-item" onclick="openPvpMenu()">📡 雙人手錶對戰 (PVP)</button>
+      <button class="menu-item" onclick="startTreadmill(15)">🏃 滑步機特訓 (15分➔3000步+10km蛋)</button>
+      <button class="menu-item" onclick="rerollTeraType()">💎 洗太晶屬性 (消耗1000步)</button>
       <button class="menu-item" onclick="openSaveBackupMenu()">💾 存檔碼匯出 / 匯入</button>
-      <button class="menu-item" style="background:#e63946;color:#fff;" onclick="resetAllData()">🗑️ 洗掉存檔（重選地區）</button>
+      <button class="menu-item" style="background:#e63946;color:#fff;" onclick="resetAllData(this)">🗑️ 洗掉存檔（重選地區）</button>
     </div>`;
   document.getElementById('controls').innerHTML = `<button class="btn" style="grid-column:span 3;" onclick="renderHome()">🔙 返回主畫面</button>`;
 }
 
-function resetAllData() {
-  if (confirm("確定要洗掉所有進度，重新選擇出生地區與御三家嗎？")) {
-    localStorage.removeItem('watchmon_v3_save');
-    location.reload();
+let resetConfirm = false;
+function resetAllData(btn) {
+  if (!resetConfirm) {
+    resetConfirm = true;
+    if (btn) btn.innerText = "⚠️ 再按一次確定洗掉存檔！";
+    playTone(440, 'square', 0.1);
+    setTimeout(() => { resetConfirm = false; if (btn) btn.innerText = "🗑️ 洗掉存檔（重選地區）"; }, 3000);
+    return;
   }
+  localStorage.removeItem('watchmon_v4_save');
+  location.reload();
+}
+
+function openTeamMenu() {
+  let html = `<div class="stat-header"><span>⚔️ 主力隊伍 (${state.team.length}/6)</span></div><div class="menu-list">`;
+  state.team.forEach((p, idx) => {
+    const isLead = idx === state.activeIdx;
+    html += `<button class="menu-item" onclick="setLeadPoke(${idx})">${isLead ? '⭐[首發] ' : ''}Lv.${p.lv} ${p.shiny ? '✨' : ''}${p.name} [${TYPE_ZH[p.type]}/💎${TYPE_ZH[p.tera]}]</button>`;
+  });
+  html += `</div><div class="msg-box" style="margin-top:4px;">點擊隊友設為首發領隊！要新增隊友請至【圖鑑】選擇編入。</div>`;
+  document.getElementById('screen').innerHTML = html;
+  document.getElementById('controls').innerHTML = `<button class="btn" style="grid-column:span 3;" onclick="openMenu()">🔙 返回選單</button>`;
+}
+function setLeadPoke(idx) {
+  state.activeIdx = idx; saveGame(); playTone(659, 'square', 0.1);
+  renderHome(`已將 ${getLeadPoke().name} 設為首發領隊！`);
+}
+
+function openDexMenu() {
+  const r = getCurRegion();
+  let html = `<div class="stat-header"><span>📖 ${r.name}圖鑑 (點已收服可入隊)</span></div><div class="dex-grid">`;
+  for (let id = r.minId; id <= r.maxId; id++) {
+    const isCaught = state.caught.includes(id);
+    const isShiny = state.shinyCaught.includes(id);
+    if (isCaught) {
+      const cachedName = (pokeCache[id] && pokeCache[id].name) ? pokeCache[id].name : `#${id}`;
+      html += `<div class="dex-cell" onclick="draftFromDex(${id})">
+        <img src="${getSpriteUrl(id, false, isShiny)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'" style="width:36px;height:36px;image-rendering:pixelated;"><br>
+        ${isShiny ? '✨' : ''}${cachedName}
+      </div>`;
+    } else {
+      html += `<div class="dex-cell dex-unknown"><div style="height:36px;display:flex;align-items:center;justify-content:center;font-size:14px;">?</div>#${id}</div>`;
+    }
+  }
+  html += `</div>`;
+  document.getElementById('screen').innerHTML = html;
+  document.getElementById('controls').innerHTML = `<button class="btn" style="grid-column:span 3;" onclick="openMenu()">🔙 返回選單</button>`;
+}
+
+async function draftFromDex(id) {
+  if (state.team.some(p => p.id === id)) { renderHome("這隻寶可夢已經在你的 6 人隊伍裡囉！"); return; }
+  const meta = await fetchPokeMeta(id);
+  const maxLv = Math.max.apply(null, state.team.map(p => p.lv));
+  const startLv = Math.max(5, Math.floor(maxLv * 0.7));
+  const isShiny = state.shinyCaught.includes(id);
+  const newMember = { id, name: meta.name, lv: startLv, exp: 0, type: meta.type, tera: randomTera(), shiny: isShiny };
+
+  if (state.team.length < 6) {
+    state.team.push(newMember);
+    state.activeIdx = state.team.length - 1;
+    saveGame(); playTone(784, 'square', 0.15);
+    renderHome(`🎉 ${meta.name} (Lv.${startLv}) 已編入主力隊伍並設為首發！`);
+  } else {
+    let html = `<div class="stat-header"><span>隊伍已滿(6隻)，選擇替換對象：</span></div><div class="menu-list">`;
+    state.team.forEach((p, idx) => {
+      html += `<button class="menu-item" onclick="replaceTeamMember(${idx}, ${id}, '${meta.name}', ${startLv}, '${meta.type}', ${isShiny})">替換 Lv.${p.lv} ${p.name}</button>`;
+    });
+    html += `</div>`;
+    document.getElementById('screen').innerHTML = html;
+  }
+}
+
+function replaceTeamMember(idx, id, name, lv, type, shiny) {
+  state.team[idx] = { id, name, lv, exp: 0, type, tera: randomTera(), shiny };
+  state.activeIdx = idx; saveGame(); playTone(784, 'square', 0.15);
+  renderHome(`🔄 已替換為 ${name} (Lv.${lv})！`);
+}
+
+async function openRiftMenu(pct) {
+  const r = getCurRegion();
+  if (state.riftCharge < 3000) {
+    playTone(200, 'sawtooth', 0.2);
+    renderHome(`裂縫能量不足！需滿 3,000 步充能 (目前:${state.riftCharge}/3000)`);
+    return;
+  }
+  let pool = new Array();
+  if (pct >= 30) pool = pool.concat(r.t1);
+  if (pct >= 60) pool = pool.concat(r.t2);
+  if (pct >= 85) pool = pool.concat(r.t3);
+  const available = pool.filter(id => !state.caught.includes(id));
+
+  if (pct < 30) {
+    renderHome(`${r.name}圖鑑需滿 30% 才能開啟一階神獸裂縫！(目前:${pct}%)`);
+    return;
+  }
+  if (available.length === 0) {
+    renderHome(`✨ 目前解鎖階級的${r.name}神獸已全數收服！繼續開圖鑑或換地圖吧！`);
+    return;
+  }
+  state.riftCharge = 0;
+  const targetId = available[Math.floor(Math.random() * available.length)];
+  const meta = await fetchPokeMeta(targetId);
+  saveGame();
+  startBattle({ id: targetId, lv: getLeadPoke().lv + 4, name: `⚡傳說·${meta.name}`, type: meta.type, shiny: Math.random() < 0.05, mode: 'rift', catchable: true });
+}
+function rerollTeraType() {
+  const r = getCurRegion(), curSteps = state.regionSteps[r.id] || 0;
+  if (curSteps < 1000) { renderHome(`本區步數進度不足 1,000 步，無法洗太晶屬性！`); return; }
+  state.regionSteps[r.id] -= 1000;
+  const lead = getLeadPoke();
+  lead.tera = randomTera();
+  saveGame(); playTone(880, 'square', 0.15);
+  renderHome(`💎消耗1000步！${lead.name}的太晶屬性變為【${TYPE_ZH[lead.tera]}】！`);
 }
 
 function openMapSwitchMenu() {
@@ -368,15 +754,6 @@ function switchRegion(idx) {
   renderHome(`🚢 抵達【${REGIONS[idx].name}地區】！草叢已切換為當地生態！`);
 }
 
-function summonRegionLegendary(reqCaught) {
-  const r = getCurRegion(), curCaught = getRegionCaughtCount(r);
-  if (curCaught < reqCaught) { playTone(200, 'sawtooth', 0.2); renderHome(`${r.name}圖鑑需收集滿 ${reqCaught} 隻才能感應神獸！(目前:${curCaught})`); return; }
-  if (state.energy < 20) { renderHome("體力需滿 20% 才能挑戰傳說神獸！"); return; }
-  state.energy -= 20;
-  const leg = r.legends[Math.floor(Math.random() * r.legends.length)];
-  saveGame(); startBattle(leg.id, state.lv + 3, `⚡傳說·${leg.name}`, 'legend', true);
-}
-
 function openSaveBackupMenu() {
   const saveCode = btoa(encodeURIComponent(JSON.stringify(state)));
   document.getElementById('screen').innerHTML = `
@@ -394,7 +771,7 @@ function openSaveBackupMenu() {
 function copyBackupCode() {
   const box = document.getElementById('export-code'); box.select();
   if (navigator.clipboard) navigator.clipboard.writeText(box.value);
-  playTone(700, 'square', 0.1); alert("存檔碼已複製！可貼到訊息或手機備忘錄保存。");
+  playTone(700, 'square', 0.1);
 }
 
 function importBackupCode() {
@@ -402,20 +779,21 @@ function importBackupCode() {
     const raw = document.getElementById('import-code').value.trim();
     if (!raw) return;
     const parsed = JSON.parse(decodeURIComponent(atob(raw)));
-    if (parsed && parsed.partnerId) { state = parsed; saveGame(); playTone(880, 'square', 0.2); renderHome("🎉 存檔進度已成功還原！"); }
-  } catch (e) { alert("存檔碼格式不正確，請確認有完整複製！"); }
+    if (parsed && Array.isArray(parsed.team)) { state = parsed; saveGame(); playTone(880, 'square', 0.2); renderHome("🎉 存檔進度已成功還原！"); }
+  } catch (e) { renderHome("❌ 存檔碼格式不正確！"); }
 }
 
 let trainTimer = null;
 function startTreadmill(mins) {
   let secs = mins * 60;
   if (trainTimer) clearInterval(trainTimer);
+  const lead = getLeadPoke();
   function updateTimerUI() {
     const m = String(Math.floor(secs / 60)).padStart(2, '0'), s = String(secs % 60).padStart(2, '0');
     document.getElementById('screen').innerHTML = `
-      <div class="stat-header"><span>🔥 健身房特訓模式</span></div>
-      <div class="stage"><img class="poke-sprite" src="${getSpriteUrl(state.partnerId)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'"><div style="font-size:20px;font-weight:bold;margin-top:4px;">${m}:${s}</div></div>
-      <div class="msg-box">特訓中！完成獲 +3000 步與雙倍經驗！</div>`;
+      <div class="stat-header"><span>🔥 健身房滑步機特訓</span></div>
+      <div class="stage"><img class="poke-sprite" src="${getSpriteUrl(lead.id, false, lead.shiny)}" onerror="this.onerror=null;this.src='${OFFLINE_SVG}'"><div style="font-size:20px;font-weight:bold;margin-top:4px;">${m}:${s}</div></div>
+      <div class="msg-box">特訓中！完成獲 +3000 步與【10km準神蛋】！</div>`;
   }
   updateTimerUI();
   document.getElementById('controls').innerHTML = `<button class="btn btn-primary" onclick="finishTreadmill()">✅ 提前結算</button><button class="btn btn-danger" style="grid-column:span 2;" onclick="clearInterval(trainTimer);renderHome('取消特訓');">❌ 放棄特訓</button>`;
@@ -424,29 +802,15 @@ function startTreadmill(mins) {
 
 function finishTreadmill() {
   if (trainTimer) clearInterval(trainTimer);
-  gainExp(80); addProgressSteps(3000, "🎉特訓完成！獲得大量經驗與3000步！");
+  if (!state.egg) state.egg = { type: '10km', steps: 5000 };
+  addProgressSteps(3000, "🎉特訓完成！實拿 +3000 步並獲得【10km準神蛋】！", true);
 }
-
-function openStarterSelect() {
-  let html = `<div class="stat-header"><span>切換夥伴 (已收服:${state.caught.length})</span></div><div class="menu-list">`;
-  state.caught.slice().reverse().forEach(id => {
-    let foundName = `寶可夢 #${id}`;
-    REGIONS.forEach(r => {
-      const sMatch = r.starters.find(x => x.id === id); if (sMatch) foundName = sMatch.name;
-      if (r.secret.id === id) foundName = r.secret.name;
-      const lMatch = r.legends.find(x => x.id === id); if (lMatch) foundName = `⚡傳說·${lMatch.name}`;
-    });
-    html += `<button class="menu-item" onclick="selectPartner(${id},'${foundName}')">${foundName}</button>`;
-  });
-  document.getElementById('screen').innerHTML = html + `</div>`;
-}
-
-function selectPartner(id, name) { state.partnerId = id; state.partnerName = name; saveGame(); renderHome(`切換夥伴為 ${name}！`); }
 
 function openPvpMenu() {
-  const shareUrl = `${window.location.origin}${window.location.pathname}?vs=${state.partnerId}-${state.lv}-${encodeURIComponent(state.partnerName)}`;
+  const lead = getLeadPoke();
+  const shareUrl = `${window.location.origin}${window.location.pathname}?vs=${lead.id}-${lead.lv}-${encodeURIComponent(lead.name)}-${lead.type}-${lead.shiny ? 1 : 0}`;
   document.getElementById('screen').innerHTML = `
-    <div class="stat-header"><span>⚔️ 雙手錶對戰中心</span></div>
+    <div class="stat-header"><span>📡 雙手錶對戰中心</span></div>
     <div class="menu-list">
       <button class="menu-item" onclick="copyShareChallenge('${shareUrl}')">📤 產生分身挑戰連結 (免同時在線)</button>
       <button class="menu-item" onclick="createFirebaseRoom()">📡 建立即時對戰室 (產生4碼房號)</button>
@@ -456,20 +820,22 @@ function openPvpMenu() {
 
 function copyShareChallenge(url) {
   if (navigator.clipboard) navigator.clipboard.writeText(url);
-  document.getElementById('screen').innerHTML = `<div class="stat-header"><span>📤 分身挑戰碼已複製！</span></div><div class="msg-box" style="height:auto;font-size:10px;word-break:break-all;">傳送此網址給朋友，朋友手錶點開即可挑戰你的 Lv.${state.lv} ${state.partnerName}！<br><br>${url}</div>`;
+  const lead = getLeadPoke();
+  document.getElementById('screen').innerHTML = `<div class="stat-header"><span>📤 分身挑戰碼已複製！</span></div><div class="msg-box" style="height:auto;font-size:10px;word-break:break-all;">傳送網址給朋友，點開即可挑戰你的 Lv.${lead.lv} ${lead.name}！<br><br>${url}</div>`;
 }
 
 let roomCodeInput = "";
 function createFirebaseRoom() {
   if (!FIREBASE_DB_URL) { renderHome("請先在程式碼填入 Firebase 網址，或使用[分身挑戰連結]！"); return; }
-  const cleanUrl = FIREBASE_DB_URL.replace(/\/$/, ""), code = String(Math.floor(1000 + Math.random() * 9000));
+  const cleanUrl = FIREBASE_DB_URL.endsWith('/') ? FIREBASE_DB_URL.slice(0, -1) : FIREBASE_DB_URL;
+  const code = String(Math.floor(1000 + Math.random() * 9000)), lead = getLeadPoke();
   fetch(`${cleanUrl}/rooms/${code}.json`, {
-    method: 'PUT', body: JSON.stringify({ p1: { id: state.partnerId, lv: state.lv, name: state.partnerName }, status: 'waiting' })
+    method: 'PUT', body: JSON.stringify({ p1: { id: lead.id, lv: lead.lv, name: lead.name, type: lead.type, shiny: lead.shiny }, status: 'waiting' })
   }).then(() => {
     document.getElementById('screen').innerHTML = `<div class="stat-header"><span>📡 等待朋友連線...</span></div><div class="stage"><div style="font-size:28px;font-weight:bold;">房號: ${code}</div></div><div class="msg-box">請朋友在手錶輸入此 4 位數房號！</div>`;
     const poll = setInterval(() => {
       fetch(`${cleanUrl}/rooms/${code}/p2.json`).then(r => r.json()).then(p2 => {
-        if (p2) { clearInterval(poll); startBattle(p2.id, p2.lv, p2.name, 'pvp', false); }
+        if (p2) { clearInterval(poll); startBattle({ id: p2.id, lv: p2.lv, name: p2.name, type: p2.type || 'normal', shiny: !!p2.shiny, mode: 'pvp', catchable: false }); }
       });
     }, 2000);
   });
@@ -482,7 +848,8 @@ function openRoomNumpad() {
 
 function renderNumpad() {
   let btns = '';
-  [1,2,3,4,5,6,7,8,9,'清除',0,'確認'].forEach(k => { btns += `<button class="num-btn" onclick="pressNum('${k}')">${k}</button>`; });
+  const keys = new Array(1,2,3,4,5,6,7,8,9,'清除',0,'確認');
+  keys.forEach(k => { btns += `<button class="num-btn" onclick="pressNum('${k}')">${k}</button>`; });
   document.getElementById('screen').innerHTML = `<div class="stat-header"><span>輸入房號: ${roomCodeInput.padEnd(4, '_')}</span></div><div class="numpad">${btns}</div>`;
 }
 
@@ -494,12 +861,13 @@ function pressNum(k) {
 }
 
 function joinFirebaseRoom(code) {
-  const cleanUrl = FIREBASE_DB_URL.replace(/\/$/, "");
+  const cleanUrl = FIREBASE_DB_URL.endsWith('/') ? FIREBASE_DB_URL.slice(0, -1) : FIREBASE_DB_URL;
+  const lead = getLeadPoke();
   fetch(`${cleanUrl}/rooms/${code}.json`).then(r => r.json()).then(room => {
     if (!room || !room.p1) { renderHome("找不到該對戰房號！"); return; }
     fetch(`${cleanUrl}/rooms/${code}/p2.json`, {
-      method: 'PUT', body: JSON.stringify({ id: state.partnerId, lv: state.lv, name: state.partnerName })
-    }).then(() => { startBattle(room.p1.id, room.p1.lv, room.p1.name, 'pvp', false); });
+      method: 'PUT', body: JSON.stringify({ id: lead.id, lv: lead.lv, name: lead.name, type: lead.type, shiny: lead.shiny })
+    }).then(() => { startBattle({ id: room.p1.id, lv: room.p1.lv, name: room.p1.name, type: room.p1.type || 'normal', shiny: !!room.p1.shiny, mode: 'pvp', catchable: false }); });
   });
 }
 
@@ -507,7 +875,7 @@ function resetBottomControls() {
   document.getElementById('controls').innerHTML = `
     <button class="btn btn-primary" onclick="actionCare()">🍖互動/補給</button>
     <button class="btn btn-danger" onclick="actionAdventure()">⚔️推圖/道館</button>
-    <button class="btn" onclick="openMenu()">📱選單/對戰</button>`;
+    <button class="btn" onclick="openMenu()">📱選單/隊伍</button>`;
 }
 
 updateTopBar();
@@ -516,3 +884,4 @@ else { recoverOfflineEnergy(); renderHome(); checkUrlParams(); }
 </script>
 </body>
 </html>
+
